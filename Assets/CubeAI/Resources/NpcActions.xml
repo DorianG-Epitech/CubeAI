@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Base de données des actions de changement d'état des PNJ (inspirée des slides 35 et 58 du talk KCD2).
+     Urgency absent = Default. InstantToo="True" génère aussi une variante Instant (chargement de sauvegarde, quêtes).
+     Priority : ordre dans lequel les actions sont appliquées à chaque étape de l'A* (slide 37).
+     NB : les actions d'équipement sont volontairement listées AVANT les actions de mains : sans la priorité (touche P),
+     le planificateur produit l'ordre "incorrect" de la slide 38. -->
+<NpcActions>
+  <!-- ===================================== EQUIPEMENT (slide 32) -->
+  <EquipmentAction Name="TakeOffClothes" From="vetements" To="sous-vetements" StashKind="Stash" Duration="1.6" Fragment="Undress" InstantToo="True"/>
+  <EquipmentAction Name="PutOnClothes" From="sous-vetements" To="vetements" StashKind="Stash" Duration="1.6" Fragment="Dress" InstantToo="True"/>
+  <EquipmentAction Name="PutOnArmor" From="vetements" To="armure" StashKind="GuardStash" Duration="2.0" Fragment="ArmorOn" InstantToo="True"/>
+  <EquipmentAction Name="TakeOffArmor" From="armure" To="vetements" StashKind="GuardStash" Duration="2.0" Fragment="ArmorOff" InstantToo="True"/>
+
+  <!-- ===================================== BANC / TABOURET -->
+  <ChangeStanceAction Name="SitDown" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool" Duration="1.0" Fragment="SitDown"/>
+  <ChangeStanceAction Name="SitDown" Urgency="Instant" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool"/>
+  <ChangeStanceAction Name="StandUpFromSitting" FromStance="assis" ToStance="debout" Duration="1.0" Fragment="StandUp"/>
+  <ChangeStanceAction Name="StandUpFromSitting" Urgency="Slow" FromStance="assis" ToStance="debout" Duration="2.2" Fragment="StandUpSlow"/>
+  <ChangeStanceAction Name="StandUpFromSitting" Urgency="Fast" FromStance="assis" ToStance="debout" Duration="0.35" Fragment="StandUpFast"/>
+  <ChangeStanceAction Name="StandUpFromSitting" Urgency="Instant" FromStance="assis" ToStance="debout"/>
+  <ChangeStanceToCombatAction Name="StandUpFromSittingToCombatRightHand" Urgency="Fast" FromStance="assis" ToStance="debout" Hand="Right" Duration="0.6" Fragment="StandUpDrawWeapon"/>
+  <ChangeStanceToCombatAction Name="StandUpFromSittingToCombatLeftHand" Urgency="Fast" FromStance="assis" ToStance="debout" Hand="Left" Duration="0.6" Fragment="StandUpDrawTorch"/>
+  <ChangeStanceToCombatAction Name="StandUpFromSittingToCombatBothHand" Urgency="Fast" FromStance="assis" ToStance="debout" Hand="Both" Duration="0.7" Fragment="StandUpDrawBoth"/>
+
+  <!-- ===================================== LIT -->
+  <ChangeStanceAction Name="LieDown" FromStance="debout" ToStance="allonge" SoKinds="Bed" Duration="1.4" Fragment="LieDown" InstantToo="True">
+    <Conditions><LeftHandCondition RequiresEmpty="True"/><RightHandCondition RequiresEmpty="True"/></Conditions>
+  </ChangeStanceAction>
+  <ChangeStanceAction Name="StandUpFromLying" FromStance="allonge" ToStance="debout" Duration="1.4" Fragment="StandUpFromLying">
+    <Conditions><LeftHandCondition RequiresEmpty="True"/><RightHandCondition RequiresEmpty="True"/></Conditions>
+  </ChangeStanceAction>
+  <ChangeStanceAction Name="StandUpFromLying" Urgency="Slow" FromStance="allonge" ToStance="debout" Duration="2.8" Fragment="StandUpFromLyingSlow"/>
+  <ChangeStanceAction Name="StandUpFromLying" Urgency="Fast" FromStance="allonge" ToStance="debout" Duration="0.5" Fragment="JumpOutOfBed"/>
+  <ChangeStanceAction Name="StandUpFromLying" Urgency="Instant" FromStance="allonge" ToStance="debout"/>
+  <ChangeStanceAction Name="SitUpFromLying" FromStance="allonge" ToStance="assis" SoKinds="Bed" RequiresEqualFromToObjects="True" Duration="1.0" Fragment="SitUp"/>
+
+  <!-- ===================================== CHEVAL / CHARRETTE / ACCROUPI (slide 26) -->
+  <ChangeStanceAction Name="MountHorse" FromStance="debout" ToStance="cheval" SoKinds="Horse" Duration="1.5" Fragment="MountHorse" InstantToo="True"/>
+  <ChangeStanceAction Name="DismountHorse" FromStance="cheval" ToStance="debout" Duration="1.2" Fragment="DismountHorse" InstantToo="True"/>
+  <ChangeStanceAction Name="BoardCart" FromStance="debout" ToStance="charrette" SoKinds="Cart" Duration="1.2" Fragment="BoardCart" InstantToo="True"/>
+  <ChangeStanceAction Name="LeaveCart" FromStance="charrette" ToStance="debout" Duration="1.0" Fragment="LeaveCart" InstantToo="True"/>
+  <ChangeStanceAction Name="Crouch" FromStance="debout" ToStance="accroupi" Duration="0.4" Fragment="Crouch" InstantToo="True"/>
+  <ChangeStanceAction Name="Uncrouch" FromStance="accroupi" ToStance="debout" Duration="0.4" Fragment="Uncrouch" InstantToo="True"/>
+  <ReturnHorseAction Name="ReturnHorse" Duration="1.0" Fragment="TieHorse" InstantToo="True"/>
+
+  <!-- ===================================== MAINS (slide 34 / question ouverte slide 72 : prendre/poser, dégainer/rengainer) -->
+  <HandAction Name="PickLeft" Kind="Pick" Hand="Left" Priority="3" Duration="0.8" Fragment="PickUp" InstantToo="True"/>
+  <HandAction Name="PickRight" Kind="Pick" Hand="Right" Priority="2" Duration="0.8" Fragment="PickUp" InstantToo="True"/>
+  <HandAction Name="PlaceLeft" Kind="Place" Hand="Left" Priority="3" Duration="0.8" Fragment="Place" InstantToo="True"/>
+  <HandAction Name="PlaceRight" Kind="Place" Hand="Right" Priority="2" Duration="0.8" Fragment="Place" InstantToo="True"/>
+  <HandAction Name="SetAsideLeft" Kind="SetAside" Hand="Left" Urgency="Fast" Priority="1" Duration="0.3" Fragment="DropQuick"/>
+  <HandAction Name="SetAsideRight" Kind="SetAside" Hand="Right" Urgency="Fast" Priority="1" Duration="0.3" Fragment="DropQuick"/>
+  <HandAction Name="SetAsideLeft" Kind="SetAside" Hand="Left" Urgency="Instant"/>
+  <HandAction Name="SetAsideRight" Kind="SetAside" Hand="Right" Urgency="Instant"/>
+  <HandAction Name="DrawRight" Kind="Draw" Hand="Right" Priority="1" Duration="0.6" Fragment="DrawWeapon" InstantToo="True"/>
+  <HandAction Name="DrawLeft" Kind="Draw" Hand="Left" Priority="1" Duration="0.6" Fragment="DrawTorch" InstantToo="True"/>
+  <HandAction Name="DrawRight" Kind="Draw" Hand="Right" Urgency="Fast" Priority="1" Duration="0.25" Fragment="DrawWeaponFast"/>
+  <HandAction Name="HolsterRight" Kind="Holster" Hand="Right" Duration="0.6" Fragment="Holster" InstantToo="True"/>
+  <HandAction Name="HolsterLeft" Kind="Holster" Hand="Left" Duration="0.6" Fragment="Holster" InstantToo="True"/>
+  <HandAction Name="SwapRight" Kind="Swap" Hand="Right" Priority="1" Duration="0.8" Fragment="SwapWeapons"/>
+  <HandAction Name="StashConfiscatedLeft" Kind="StashConfiscated" Hand="Left" Duration="1.0" Fragment="Place" InstantToo="True"/>
+  <HandAction Name="StashConfiscatedRight" Kind="StashConfiscated" Hand="Right" Duration="1.0" Fragment="Place" InstantToo="True"/>
+
+  <!-- ===================================== MINI-JEUX (slide 32) -->
+  <MinigameAction Name="EnterBowMinigame" Game="arc" RightItem="Bow" Duration="0.8" Fragment="BowReady" InstantToo="True"/>
+  <MinigameAction Name="EnterRockMinigame" Game="rochers" Duration="0.8" Fragment="RockReady" InstantToo="True"/>
+  <MinigameAction Name="ExitMinigame" Game="aucun" Duration="0.5" Fragment="MinigameOut" InstantToo="True"/>
+
+  <!-- ===================================== AUTOMATES DE COMBAT (slide 33) -->
+  <CombatAction Name="EnterMeleeCombat" Mode="melee" Duration="0.3" Fragment="CombatStance" InstantToo="True"/>
+  <CombatAction Name="EnterRangedCombat" Mode="distance" Duration="0.3" Fragment="BowStance" InstantToo="True"/>
+  <CombatAction Name="ExitCombat" Mode="aucun" Duration="0.3" Fragment="Relax" InstantToo="True"/>
+</NpcActions>

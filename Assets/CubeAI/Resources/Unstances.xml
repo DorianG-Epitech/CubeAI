@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Données d'unstance (slide 28) : In / Loop / Out. Les actions correspondantes sont GÉNÉRÉES (slide 60) :
+     un objet pris pendant l'unstance-in => précondition "main vide" + effet "contenu de la main". -->
+<Unstances>
+  <UnstanceData Name="PluckFeathers" Label="Plumer un poulet" Stance="assis" Kind="Stool" LeftItem="Chicken" In="PluckIn" Loop="Plucking" Out="PluckOut"/>
+  <UnstanceData Name="ShoeMaking" Label="Fabriquer des chaussures" Stance="assis" Kind="Stool" LeftItem="Shoe" RightItem="Hammer" In="SchumacherIn" Loop="Schumacher" Out="SchumacherOut"/>
+  <UnstanceData Name="SittingShitty" Label="Avachi" Stance="assis" Kind="Bench" Loop="SittingShitty"/>
+  <UnstanceData Name="SleepOnTable" Label="Dormir sur la table" Stance="assis" Kind="Bench" In="SleepOnTableIn" Loop="SleepOnTable" Out="SleepOnTableOut"/>
+  <UnstanceData Name="Cooking" Label="Cuisiner" Stance="debout" Kind="Stove" RightItem="Ladle" In="CookIn" Loop="Cooking" Out="CookOut"/>
+  <UnstanceData Name="FillBeer" Label="Tirer une bière" Stance="debout" Kind="Barrel" In="TapIn" Loop="Tapping" Out="TapOut"/>
+  <UnstanceData Name="Forging" Label="Forger" Stance="debout" Kind="Workbench" RightItem="Hammer" In="ForgeIn" Loop="Forging" Out="ForgeOut"/>
+  <UnstanceData Name="DrawWater" Label="Puiser de l'eau" Stance="debout" Kind="Well" In="WellIn" Loop="Pulling" Out="WellOut"/>
+  <UnstanceData Name="QuestWatcher" Label="Observateur (quête)" Stance="debout" Kind="Table" In="Quest_WatcherIn" Loop="Quest_Watcher" Out="Quest_WatcherOut"/>
+</Unstances>

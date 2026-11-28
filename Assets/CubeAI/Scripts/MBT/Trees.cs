@@ -13,7 +13,7 @@ public static class Trees
         {
             // ---------------------------------------------------------------- slides 41-52 : manger au bol
             case "Manger":
-                return new SequenceNode("Manger (slides 41-52)").Add(
+                return new SelectorNode("Manger").Add(new SequenceNode("Manger à table (slides 41-52)").Add(
                     new SelectSoNode(SoKind.Bench, "banc", (c, o) => WorldBuilder.SeatSets.ContainsKey(o.wuid) && (o.user == null || o.user == c.npc), true, "Choisir une place à table → banc"),
                     new DoNode("Variables bol / cuillère / fourchette", c =>
                     {
@@ -28,7 +28,11 @@ public static class Trees
                                     new AnimActionNode("EatFromBowl", 3.5f))))),
                     new DoNode("Rassasié", c => { c.npc.hunger = 0; c.npc.goapWorld.hungry = false; }),
                     // débarrasser : on veut les mains vides, la posture n'est pas imposée
-                    Deco.EmptyHand(El.LeftHand).Add(Deco.EmptyHand(El.RightHand).Add(new AnimActionNode("Burp", 0.8f))));
+                    Deco.EmptyHand(El.LeftHand).Add(Deco.EmptyHand(El.RightHand).Add(new AnimActionNode("Burp", 0.8f)))),
+                    // repli : toutes les places avec couverts sont prises -> manger debout, sur le pouce
+                    new SequenceNode("Manger sur le pouce (aucune place libre)").Add(
+                        Deco.Stance(null, "debout").Add(Deco.EmptyHand(El.RightHand).Add(new AnimActionNode("EatStanding", 3f))),
+                        new DoNode("Rassasié", c => { c.npc.hunger = 0; c.npc.goapWorld.hungry = false; })));
 
             case "Cuisiner":
                 return new SequenceNode("Cuisiner").Add(

@@ -29,6 +29,7 @@ public partial class Npc
     public readonly Dictionary<string, float> utility = new Dictionary<string, float>();
     public bool kcd1Sitting; bool kcd1Cleanup;
     public float confiscateWatch;
+    public float goapRetryAt; // après un échec GOAP complet, on retente plus tard (pas de boucle)
 
     // ---- combat
     public string combatState = "-", combatAnim = "";
@@ -219,7 +220,7 @@ public partial class Npc
         if (role == Role.Guard && confiscateWatch >= 3f && PlayerCtl.I && PlayerCtl.I.HoldingWeapon) utility["Confisquer"] = 80;
         if (state[El.ItemsToReturn].v != "aucun") utility["Ranger confisqué"] = 70;
         if (role == Role.WallGuard && WorldBuilder.BanditsNear(45)) utility["Créneau"] = 88;
-        if (goapWorld.hungry && role != Role.Guard && role != Role.WallGuard && role != Role.Bandit && role != Role.Kcd1 && role != Role.Kcd2)
+        if (goapWorld.hungry && Time.time >= goapRetryAt && role != Role.Guard && role != Role.WallGuard && role != Role.Bandit && role != Role.Kcd1 && role != Role.Kcd2)
             utility["Faim (GOAP)"] = Mathf.Lerp(45, 85, (hunger - 50) / 50f) + (behavior == "Faim (GOAP)" ? 10 : 0);
         if (behavior == "Dormir" && utility.ContainsKey("Faim (GOAP)")) utility["Faim (GOAP)"] -= 40; // on ne se réveille pas pour manger
         if (forcedBehavior != null && Time.time > forcedUntil) forcedBehavior = null;

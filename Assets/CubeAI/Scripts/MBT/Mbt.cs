@@ -412,7 +412,7 @@ public sealed class GoapHungerNode : MNode
     protected override NodeStatus OnTick(MbtCtx c)
     {
         if (!c.npc.goapWorld.hungry) return NodeStatus.Success;
-        if (plan == null || kids.Count == 0) return NodeStatus.Failure;
+        if (plan == null || kids.Count == 0) { c.npc.goapRetryAt = Time.time + 20f; return NodeStatus.Failure; }
         if (version != c.npc.goapVersion)
         {
             // le monde GOAP a changé (ex. le joueur a donné des ingrédients) -> replanification immédiate

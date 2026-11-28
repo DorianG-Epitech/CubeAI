@@ -49,6 +49,14 @@ public partial class Smoke : MonoBehaviour
     void Stand(Vector3 feet, Vector3 look) { PlayerCtl.CamOverride = false; P.Teleport(feet); P.LookAt(look); }
     void Cam(Vector3 pos, Vector3 look) { PlayerCtl.CamOverride = true; var c = Camera.main.transform; c.position = pos; c.rotation = Quaternion.LookRotation(look - pos); }
     IEnumerator Until(System.Func<bool> f, float timeout) { float t = Time.time; while (!f() && Time.time - t < timeout) yield return null; }
+    // slide 38 : (sortie éventuelle d'unstance/posture) puis ramasser → remettre → se déshabiller → se coucher
+    static bool SlideOrder(System.Collections.Generic.List<string> p)
+    {
+        int i = p.FindIndex(x => x.StartsWith("Prendre"));
+        int u = p.FindIndex(x => x.StartsWith("Enlever"));
+        int l = p.FindIndex(x => x.StartsWith("S'allonger"));
+        return i >= 0 && i + 1 < p.Count && p[i + 1].StartsWith("Remettre") && u > i + 1 && l > u;
+    }
     static string Plan(Npc n) => n.lastSearch != null ? n.lastSearch.ToString() : "(aucune)";
     static NpcState S(params (El, Elem)[] kv) { var s = new NpcState(); foreach (var (k, v) in kv) s[k] = v; return s; }
     static Elem E(WObj o) => new Elem(o.label, o.wuid);
@@ -211,10 +219,14 @@ public partial class Smoke : MonoBehaviour
         var bowlH = WorldBuilder.HanaBowl;
         hana.forcedBehavior = null;
         yield return Until(() => hana.state.Holds(bowlH.wuid), 25);
-        Stand(hana.transform.position - hana.transform.forward * 1.6f + Vector3.up * 0.1f, hana.Eye);
-        yield return new WaitForSeconds(0.3f);
-        P.Attack();
-        yield return new WaitForSeconds(0.5f);
+        float hp0 = hana.health;
+        for (int tries = 0; tries < 6 && hana.health >= hp0; tries++)
+        {
+            Stand(hana.transform.position - hana.transform.forward * 1.3f + Vector3.up * 0.1f, hana.Eye);
+            yield return null; yield return null;
+            P.Attack();
+            yield return new WaitForSeconds(0.6f);
+        }
         Check("Attaque : Hana lâche son bol (ObjetMisDeCôté)", hana.state[El.ItemSetAside].id == bowlH.wuid, hana.state.Dump(true));
         Check("Mémoire : Hana se souvient de l'agression", hana.PlayerMem.aggressions == 1 && hana.PlayerMem.relation < 0);
         yield return Until(() => hana.behavior == "Fuite", 3);
@@ -280,7 +292,7 @@ public partial class Smoke : MonoBehaviour
         Scenarios.DroppedBowl();
         yield return new WaitForSeconds(0.3f);
         Check("Slide 38 en jeu : Hana planifie ramasser → remettre → se déshabiller → se coucher",
-            hana.lastSearch != null && hana.lastSearch.ok && hana.lastSearch.plan.Count >= 4 && hana.lastSearch.plan[0].name.StartsWith("Prendre") && hana.lastSearch.plan[1].name.StartsWith("Remettre"), Plan(hana));
+            hana.lastSearch != null && hana.lastSearch.ok && hana.lastSearch.plan.Count >= 4 && SlideOrder(hana.lastSearch.plan.Select(a => a.name).ToList()), Plan(hana));
         DebugOverlay.Selected = hana; DebugOverlay.Page = 0;
         Stand(hana.transform.position + new Vector3(2.5f, 0.1f, -2.5f), hana.Eye);
         yield return new WaitForSeconds(0.4f);

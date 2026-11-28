@@ -25,14 +25,14 @@ public class DayNight : MonoBehaviour
         if (sun)
         {
             sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(8, 60, k), -40 + Hour * 6, 0);
-            sun.intensity = night ? 0.06f : Mathf.Lerp(0.25f, 1.05f, k);
+            sun.intensity = night ? 0.18f : Mathf.Lerp(0.25f, 1.05f, k);
             sun.color = Color.Lerp(new Color(1f, 0.6f, 0.4f), new Color(1f, 0.96f, 0.88f), k);
         }
-        float amb = night ? 0.12f : Mathf.Lerp(0.35f, 0.62f, k);
+        float amb = night ? 0.3f : Mathf.Lerp(0.35f, 0.62f, k);
         RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.75f) * amb * 1.6f;
         RenderSettings.ambientEquatorColor = new Color(0.55f, 0.55f, 0.6f) * amb * 1.4f;
         RenderSettings.ambientGroundColor = new Color(0.35f, 0.33f, 0.3f) * amb * 1.4f;
-        var fog = night ? new Color(0.05f, 0.06f, 0.12f) : Color.Lerp(new Color(0.8f, 0.6f, 0.5f), new Color(0.72f, 0.82f, 0.92f), k);
+        var fog = night ? new Color(0.08f, 0.1f, 0.2f) : Color.Lerp(new Color(0.8f, 0.6f, 0.5f), new Color(0.72f, 0.82f, 0.92f), k);
         RenderSettings.fogColor = fog;
         var cam = Camera.main; if (cam) cam.backgroundColor = fog;
         WorldBuilder.UpdateNightLights(night);

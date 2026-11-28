@@ -1,0 +1,87 @@
+CubeAI – test automatique : 61 PASS / 0 FAIL
+
+PASS  Slide 47-48 : plan 1 du repas = prendre bol MG, prendre fourchette MD, s'asseoir  — Prendre Bol (A1) → main gauche → Prendre Fourchette (A1) → main droite → S'asseoir sur Banc A1 (taverne)
+PASS  Slide 52 : plan 2 = se lever, reposer fourchette, prendre cuillère, s'asseoir  — Se lever → Remettre Fourchette (A1) à sa place (main droite) → Prendre Cuillère (A1) → main droite → S'asseoir sur Banc A1 (taverne)
+PASS  Slide 38 : ordre 'correct' avec priorité (ramasser, remettre, se déshabiller, se coucher)  — Prendre Bol de Hana → main gauche → Remettre Bol de Hana à sa place (main gauche) → Enlever ses vêtements (Coffre (Hana)) → S'allonger dans Lit de Hana
+PASS  Slide 38 : sans priorité, ordre 'incorrect' (se déshabiller d'abord)  — Enlever ses vêtements (Coffre (Hana)) → Prendre Bol de Hana → main gauche → Remettre Bol de Hana à sa place (main gauche) → S'allonger dans Lit de Hana
+PASS  Slides 55-56 : se lever en combat = 1 action multi-éléments (moins chère)  — Se lever en dégainant Gourdin de Zdena (MD) [Fast] → Activer l'automate de combat (mêlée)
+PASS  Slides 62/64 : urgence Instant => uniquement des actions instantanées  — S'asseoir sur Banc A1 (taverne) [Instant]
+PASS  Slides 57-60 : unstance générée + combinée (s'asseoir + unstance in en 1 action)  — S'asseoir + unstance in : Plumer un poulet (Tabouret de la ferme)
+PASS  Slide 60 : l'objet pris pendant l'unstance-in impose une main gauche vide  — Remettre Carotte à sa place (main gauche) → S'asseoir + unstance in : Plumer un poulet (Tabouret de la ferme)
+PASS  Slide 53 : la sélection d'actions réduit le nombre d'actions testées  — 19 vs 25
+PASS  Slide 72 : choix de l'action de main – dégainer (pas ramasser) une arme portée  — Dégainer Épée de Tomas (main droite)
+PASS  Slide 34 : changer d'arme (swap) en une action  — Changer d'arme Épée de Radek → Arc de Radek
+PASS  Slide 33 : cheval réservé par un autre PNJ inutilisable, libre => utilisable (+UsageCheval)  — ÉCHEC : aucun plan (4 étapes, 14 actions) / Monter sur Cheval blanc
+PASS  Slide 33 : se souvenir de ramener le cheval avant d'aller au lit  — Descendre de cheval → Ramener Cheval blanc à l'écurie → S'allonger dans Lit de Jan
+PASS  Slide 54 : requête déjà satisfaite = succès immédiat
+PASS  Slide 32 : mini-jeu arc depuis le créneau (dégainer l'arc puis entrer)  — Dégainer Arc de Radek (main droite) → Tirer à l'arc depuis Créneau Est
+PASS  Slide 33 : objet confisqué rangé dans le coffre du poste de garde  — Ranger Gourdin confisqué dans Coffre du poste de garde
+PASS  Slides 23-24 : GOAP faim — argent => Commander, Manger  — Commander → Manger  (coût 4)
+PASS  Slides 23-24 : GOAP faim — ingrédients => Cuisiner, Manger (moins cher)  — Cuisiner → Manger  (coût 3)
+PASS  Slides 23-24 : GOAP faim — nourriture => Manger  — Manger  (coût 1)
+PASS  GOAP : sans rien => Travailler d'abord (plan plus long)  — Travailler → Commander → Manger  (coût 10)
+PASS  Slide 24 : plusieurs solutions possibles énumérées  — Cuisiner → Manger:3 | Commander → Manger:4 | Cuisiner → Commander → Manger:6 | Cuisiner → Acheter des ingrédients → Manger:6 | Commander → Cuisiner → Manger:6 | Acheter des ingrédients → Cuisiner → Manger:6
+PASS  Slide 34 : base de données d'actions XML chargée  — 48 XML, 52 générées
+PASS  GOAP en jeu : Jan planifie Commander → Manger  — Commander → Manger  (coût 4)
+PASS  Joueur : ramasser un objet (carotte)
+PASS  Don : la carotte devient un ingrédient de Jan  — faim=oui nourriture=0 ingrédients=1 argent=6
+PASS  GOAP : après le don, Jan replanifie Cuisiner → Manger  — Cuisiner → Manger  (coût 3)
+PASS  MBT Cuisiner : unstance générée au fourneau  — MainDroite: louche (unstance)
+Unstance: Cooking (Fourneau)
+
+PASS  Slides 41-48 en jeu : Jan assis, bol MG, fourchette MD  — Posture: assis (Banc A2 (taverne))
+MainGauche: Bol (A2) (Bol (A2))
+MainDroite: Fourchette (A2) (Fourchette (A2))
+
+PASS  Slides 49-52 en jeu : 2e plan (se lever, fourchette→cuillère, se rasseoir)  — [09:06] AnimAction (action = Cooking) (Default) : Unstance in : Cuisiner (Fourneau) || [09:16] AnimAction (action = EatFromBowl) (Default) : Unstance out : Cuisiner → Prendre Bol (A2) → main gauche → Prendre Fourchette (A2) → main droite → S'asseoir sur Banc A2 (taverne) || [09:27] AnimAction (action = EatFromBowl) (Default) : Se lever → Remettre Fourchette (A2) à sa place (main droite) → Prendre Cuillère (A2) → main droite → S'asseoir sur Banc A2 (taverne)
+PASS  GOAP + MBT : Jan n'a plus faim  — faim 0
+PASS  Dialogue : la réponse décrit l'activité et l'état  — En ce moment je plume des poulets. Là, je suis assis, je suis occupé (plumer un poulet).
+PASS  Dialogue libre : réponse par mot-clé  — Toi : « Tu as vu les chevaux ? »
+Petr : Hein ? Je ne comprends pas ce que tu racontes.
+PASS  PNJ en discussion garde sa posture (slide 25)
+PASS  Attaque : Hana lâche son bol (ObjetMisDeCôté)  — ObjetMisDeCôté: objet (Bol de Hana)
+
+PASS  Mémoire : Hana se souvient de l'agression
+PASS  Réaction : Hana (non armée, peureuse) s'enfuit  — Fuite
+PASS  Appel à l'aide : le garde Tomas cible le joueur  — Joueur (PlayerCtl)
+PASS  Réaction : Bohdan (armé, courageux) riposte – automate de combat  — Combat / Attaque
+PASS  Le joueur subit des dégâts  — PV 71
+PASS  Joueur : porter une arme
+PASS  Garde : remarque l'arme et vient la confisquer  — Confisquer voit=True surveillance=3.3 hostile=False
+PASS  Confiscation : ObjetsÀRendre = épée  — MainGauche: Épée rouillée (Épée rouillée)
+MainDroite: Épée de Tomas (Épée de Tomas)
+Équipement: armure
+ObjetsÀRendre: objet (Épée rouillée)
+
+PASS  Le garde range l'arme dans le coffre du poste de garde  — Coffre du poste de garde (WObj)
+PASS  KCD2 : Zdena se lève en dégainant (1 action Fast)  — [10:01] AnimAction (action = Combat) (Fast) : Se lever [Fast] → Activer l'automate de combat (mêlée)
+PASS  KCD1 : Vojta doit d'abord exécuter le 'Out' (transition impossible)  — Nettoyage KCD1 (Out)
+PASS  KCD1 : après le nettoyage, Vojta passe enfin en combat  — Combat
+PASS  Slide 38 en jeu : Hana planifie ramasser → remettre → se déshabiller → se coucher  — Prendre Bol de Hana → main gauche → Remettre Bol de Hana à sa place (main gauche) → Enlever ses vêtements (Coffre (Hana)) → S'allonger dans Lit de Hana
+PASS  Question ouverte slide 72 : le garde sort sa torche la nuit dehors  — MainGauche: Torche de Tomas (Torche de Tomas)
+MainDroite: Épée de Tomas (Épée de Tomas)
+Équipement: armure
+
+PASS  Hana couchée, vêtements enlevés, bol remis à sa place  — Posture: allonge (Lit de Hana)
+Équipement: sous-vetements
+
+PASS  Slide 32 : Radek au créneau à l'arc (mini-jeu)  — MainDroite: Arc de Radek (Arc de Radek)
+MiniJeu: arc (Créneau Est)
+
+PASS  Slide 32 : Lida lance des rochers (mini-jeu)  — MiniJeu: rochers (Créneau Ouest)
+
+PASS  Les bandits sont repoussés (projectiles des mini-jeux / gardes)  — Bandit 1:0,Bandit 2:0
+PASS  Slide 33 : Ondrej à cheval, UsageCheval + réservation  — Voyage à cheval / Posture: cheval (Cheval blanc)
+MainGauche: Bol (A1) (Bol (A1))
+MainDroite: Cuillère (A1) (Cuillère (A1))
+UsageCheval: cheval (Cheval blanc)
+
+PASS  Hana se réveille et se rhabille (le PNJ reste dans son état jusqu'au comportement suivant)
+PASS  Slide 64 : chargement = recherche avec actions Instant uniquement  — Petr : déjà dans l'état
+PASS  Slide 64 : l'état de Petr est restauré  — Équipement: sous-vetements
+
+PASS  Joueur : avancer / courir  — 5.8 m
+PASS  Joueur : sauter  — y=1.06
+PASS  Joueur : s'accroupir (portée de vue des PNJ réduite)
+PASS  Joueur : lancer un objet
+PASS  Joueur : lâcher un objet

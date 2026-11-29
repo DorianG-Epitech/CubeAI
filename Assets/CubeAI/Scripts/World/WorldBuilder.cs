@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 
 /// Construit le village de cubes, les smart objects, les objets et les PNJ.
-public class WorldBuilder : MonoBehaviour
+public partial class WorldBuilder : MonoBehaviour
 {
     public static WorldBuilder I;
     public static readonly Dictionary<int, (WObj bowl, WObj fork, WObj spoon)> SeatSets = new Dictionary<int, (WObj, WObj, WObj)>();
@@ -32,7 +32,7 @@ public class WorldBuilder : MonoBehaviour
     }
     public static Vector3 ClampToVillage(Vector3 p)
     {
-        p.x = Mathf.Clamp(p.x, -30, 34); p.z = Mathf.Clamp(p.z, -30, 30);
+        p.x = Mathf.Clamp(p.x, -60, 60); p.z = Mathf.Clamp(p.z, -60, 60);
         if (Nav.ToCell(p, out var x, out var z) && Nav.Walkable(x, z)) return p;
         return RandomVillagePoint();
     }
@@ -139,6 +139,7 @@ public class WorldBuilder : MonoBehaviour
 
         Waypoints = new[] { new Vector3(0, 0, -19), new Vector3(-8, 0, 2), new Vector3(-2, 0, 30), new Vector3(8, 0, 20), new Vector3(24, 0, 4), new Vector3(10, 0, -4) };
 
+        BuildV2World();
         Nav.Build();
 
         // ---------------- PNJ
@@ -179,7 +180,9 @@ public class WorldBuilder : MonoBehaviour
             b.GiveOwned(Item(ItemKind.Club, b.transform.position, "Gourdin de bandit")); b.hungerRate = 0; b.bravery = 1; b.maxHealth = b.health = 70;
             b.gameObject.SetActive(false); Bandits.Add(b);
         }
+        BuildV2Npcs();
         foreach (var n in Npc.All) { n.goapWorld.hungry = n.hunger >= 50; n.state[El.Equipment] = new Elem("vetements", -1); }
+        DressNpcs();
     }
 
     void Update()
@@ -197,12 +200,13 @@ public class WorldBuilder : MonoBehaviour
             b.transform.position = new Vector3(12 + i * 4, 0, 54); i++;
         }
         GameLog.Add("[ALERTE] Des bandits approchent par le nord !");
+        lastBanditSeen = Time.time;
     }
 
     // ================================================================== fabriques
     void Building(string name, Vector3 c, Vector2 size, Color col, string door)
     {
-        float h = 2.6f, t = 0.3f;
+        float h = Q.UseModels ? 3.1f : 2.6f, t = 0.3f;
         var root = new GameObject(name).transform; root.position = c;
         Interiors.Add(new Bounds(c + Vector3.up, new Vector3(size.x - 0.2f, 4, size.y - 0.2f)));
         Shape.Box(root, new Vector3(0, 0.02f, 0), new Vector3(size.x, 0.04f, size.y), new Color(0.6f, 0.5f, 0.4f), false, 0, "Plancher");
@@ -217,6 +221,7 @@ public class WorldBuilder : MonoBehaviour
         if (door == "ouest") { float seg = (size.y - dw) / 2; Wall(new Vector3(-size.x / 2, h / 2, -(dw + seg) / 2), new Vector3(t, h, seg)); Wall(new Vector3(-size.x / 2, h / 2, (dw + seg) / 2), new Vector3(t, h, seg)); }
         else Wall(new Vector3(-size.x / 2, h / 2, 0), new Vector3(t, h, size.y));
         Signs.Add((c + new Vector3(0, 3.4f, 0), name));
+        DressBuilding(root, name, size, door);
     }
 
     WObj So(SoKind k, string label, Vector3 pos, float yaw, PrimitiveType prim, Vector3 size, Color col, Vector3 approach, int layer = Layers.Obstacle)
@@ -231,6 +236,7 @@ public class WorldBuilder : MonoBehaviour
         go.layer = layer;
         o.interior = IsInterior(pos);
         o.SetHome();
+        SoModel(o, size);
         return o;
     }
     WObj Table(Vector3 p, float yaw, string label)
@@ -278,7 +284,11 @@ public class WorldBuilder : MonoBehaviour
         l.type = LightType.Point; l.range = 9; l.intensity = 1.6f; l.color = new Color(1f, 0.75f, 0.45f); l.enabled = false;
         NightLights.Add(l);
     }
-    public static void UpdateNightLights(bool night) { foreach (var l in NightLights) if (l && l.enabled != night) l.enabled = night; }
+    public static void UpdateNightLights(bool night)
+    {
+        foreach (var l in NightLights) if (l && l.enabled != night) l.enabled = night;
+        foreach (var l in InteriorLights) if (l) l.intensity = night ? 1.5f : 0.9f;
+    }
 
     public static WObj Item(ItemKind k, Vector3 pos, string label)
     {
@@ -306,6 +316,13 @@ public class WorldBuilder : MonoBehaviour
     }
     static Vector3 Visual(ItemKind k, Transform t)
     {
+        var size = CubeVisual(k, t);
+        ItemModel(k, t, size);
+        return size;
+    }
+    static Vector3 CubeVisual(ItemKind k, Transform t)
+    {
+        if (CubeExtra(k, t, out var es)) return es;
         switch (k)
         {
             case ItemKind.Bowl: Shape.Prim(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.3f, 0.05f, 0.3f), new Color(0.6f, 0.4f, 0.25f)); return new Vector3(0.3f, 0.1f, 0.3f);

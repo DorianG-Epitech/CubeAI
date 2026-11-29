@@ -120,6 +120,8 @@ public sealed class ChangeStanceTemplate : ActionTemplate
         switch (To)
         {
             case "assis": return From == "allonge" ? "Se redresser (assis)" + u : "S'asseoir sur " + (o ? o.label : "?") + u;
+            case "agenouille": return "S'agenouiller devant " + (o ? o.label : "?") + u;
+            case "appuye": return "S'adosser à " + (o ? o.label : "?") + u;
             case "allonge": return "S'allonger dans " + (o ? o.label : "?") + u;
             case "cheval": return "Monter sur " + (o ? o.label : "?") + u;
             case "charrette": return "Monter dans " + (o ? o.label : "?") + u;
@@ -405,7 +407,7 @@ public sealed class UnstanceTemplate : ActionTemplate
             return l.ToArray();
         }
     }
-    bool NeedsSeat => U.Stance == "assis" || U.Stance == "allonge";
+    bool NeedsSeat => U.Stance != "debout"; // assis, allongé, agenouillé, appuyé : la posture porte l'objet
 
     public override IEnumerable<GAction> Ground(Npc npc, PlanCandidates c)
     {
@@ -446,6 +448,7 @@ public sealed class UnstanceTemplate : ActionTemplate
             yield return a;
         }
     }
+    static string StanceVerb(string st) => st == "agenouille" ? "S'agenouiller" : st == "appuye" ? "S'adosser" : st == "allonge" ? "S'allonger" : "S'asseoir";
     // Slide 60 : objet pris pendant l'unstance-in => précondition main vide + effet sur le contenu de la main
     bool HandsOk(NpcState s) => (U.LeftItem == ItemKind.None || s[El.LeftHand].v == "vide") && (U.RightItem == ItemKind.None || s[El.RightHand].v == "vide");
     void GiveItems(NpcState s)
@@ -464,7 +467,7 @@ public sealed class UnstanceTemplate : ActionTemplate
         {
             case "In": return $"Unstance in : {U.Label} ({o.label})";
             case "Out": return $"Unstance out : {U.Label}";
-            case "StanceIn": return $"S'asseoir + unstance in : {U.Label} ({o.label})";
+            case "StanceIn": return $"{StanceVerb(U.Stance)} + unstance in : {U.Label} ({o.label})";
             default: return $"Unstance out + se lever : {U.Label}";
         }
     }

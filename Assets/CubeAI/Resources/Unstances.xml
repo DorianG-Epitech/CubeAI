@@ -11,4 +11,38 @@
   <UnstanceData Name="Forging" Label="Forger" Stance="debout" Kind="Workbench" RightItem="Hammer" In="ForgeIn" Loop="Forging" Out="ForgeOut"/>
   <UnstanceData Name="DrawWater" Label="Puiser de l'eau" Stance="debout" Kind="Well" In="WellIn" Loop="Pulling" Out="WellOut"/>
   <UnstanceData Name="QuestWatcher" Label="Observateur (quête)" Stance="debout" Kind="Table" In="Quest_WatcherIn" Loop="Quest_Watcher" Out="Quest_WatcherOut"/>
+  <!-- ===================================== v2 : vie du village (toutes générées : actions In/Out + combinées) -->
+  <UnstanceData Name="Pray" Label="Prier à l'autel" Stance="agenouille" Kind="Altar" In="KneelPray" Loop="Pray" Out="PrayOut"/>
+  <UnstanceData Name="PrayPew" Label="Prier sur un banc d'église" Stance="assis" Kind="Pew" In="PrayIn" Loop="PraySit" Out="PrayOut"/>
+  <UnstanceData Name="Preach" Label="Prêcher" Stance="debout" Kind="Lectern" RightItem="Book" In="PreachIn" Loop="Preach" Out="PreachOut"/>
+  <UnstanceData Name="Mourn" Label="Se recueillir sur une tombe" Stance="agenouille" Kind="Grave" In="MournIn" Loop="Pray" Out="MournOut"/>
+  <UnstanceData Name="LeanIdle" Label="S'adosser au mur" Stance="appuye" Kind="LeanSpot" Loop="LeanIdle"/>
+  <UnstanceData Name="GuardWatch" Label="Monter la garde (adossé)" Stance="appuye" Kind="LeanSpot" Loop="Watch"/>
+  <UnstanceData Name="Read" Label="Lire" Stance="assis" Kind="Chair" RightItem="Book" In="ReadIn" Loop="Read" Out="ReadOut"/>
+  <UnstanceData Name="Sew" Label="Coudre" Stance="assis" Kind="Chair" LeftItem="Laundry" RightItem="Needle" In="SewIn" Loop="Sew" Out="SewOut"/>
+  <UnstanceData Name="Write" Label="Écrire" Stance="assis" Kind="Desk" RightItem="Quill" In="WriteIn" Loop="Write" Out="WriteOut"/>
+  <UnstanceData Name="Dice" Label="Jouer aux dés" Stance="assis" Kind="Bench" RightItem="Dice" In="DiceIn" Loop="Dice" Out="DiceOut"/>
+  <UnstanceData Name="Toast" Label="Boire une bière (attablé)" Stance="assis" Kind="Bench" RightItem="Cup" In="DrinkIn" Loop="Drink" Out="DrinkOut"/>
+  <UnstanceData Name="Cry" Label="Pleurer" Stance="assis" Kind="Bench" Loop="SleepOnTable"/>
+  <UnstanceData Name="SitGround" Label="Assis par terre" Stance="assis" Kind="GroundSpot" Loop="SitGround"/>
+  <UnstanceData Name="PlayGround" Label="Jouer aux osselets" Stance="agenouille" Kind="GroundSpot" RightItem="Dice" In="PlayIn" Loop="PlayGround" Out="PlayOut"/>
+  <UnstanceData Name="Sweep" Label="Balayer" Stance="debout" Kind="SweepSpot" RightItem="Broom" In="SweepIn" Loop="Sweep" Out="SweepOut"/>
+  <UnstanceData Name="WashLaundry" Label="Laver le linge" Stance="agenouille" Kind="WashTub" LeftItem="Laundry" In="WashIn" Loop="Wash" Out="WashOut"/>
+  <UnstanceData Name="WashSelf" Label="Se laver" Stance="debout" Kind="Basin" In="WashFaceIn" Loop="WashFace" Out="WashFaceOut"/>
+  <UnstanceData Name="ChopWood" Label="Fendre du bois" Stance="debout" Kind="ChoppingBlock" RightItem="Axe" In="ChopIn" Loop="Chop" Out="ChopOut"/>
+  <UnstanceData Name="Fish" Label="Pêcher" Stance="debout" Kind="FishingSpot" RightItem="FishingRod" In="FishIn" Loop="Fish" Out="FishOut"/>
+  <UnstanceData Name="Weed" Label="Désherber le champ" Stance="agenouille" Kind="FieldPlot" RightItem="Hoe" In="WeedIn" Loop="Weed" Out="WeedOut"/>
+  <UnstanceData Name="Reap" Label="Faucher le blé" Stance="debout" Kind="FieldPlot" RightItem="Scythe" In="ReapIn" Loop="Reap" Out="ReapOut"/>
+  <UnstanceData Name="Milk" Label="Traire la vache" Stance="assis" Kind="Stool" LeftItem="Bucket" In="MilkIn" Loop="Milk" Out="MilkOut"/>
+  <UnstanceData Name="FeedChickens" Label="Nourrir les poules" Stance="debout" Kind="Coop" LeftItem="Grain" In="FeedIn" Loop="Feed" Out="FeedOut"/>
+  <UnstanceData Name="Knead" Label="Pétrir le pain" Stance="debout" Kind="KneadTable" LeftItem="Dough" In="KneadIn" Loop="Knead" Out="KneadOut"/>
+  <UnstanceData Name="Bake" Label="Cuire le pain au four" Stance="debout" Kind="Oven" RightItem="Ladle" In="BakeIn" Loop="Cook" Out="BakeOut"/>
+  <UnstanceData Name="WarmHands" Label="Se chauffer près du feu" Stance="debout" Kind="Fireplace" Loop="Warm"/>
+  <UnstanceData Name="Beg" Label="Mendier" Stance="agenouille" Kind="BegSpot" RightItem="Cup" In="BegIn" Loop="Beg" Out="BegOut"/>
+  <UnstanceData Name="SellStall" Label="Tenir l'étal" Stance="debout" Kind="Stall" In="StallIn" Loop="Haggle" Out="StallOut"/>
+  <UnstanceData Name="BrewPotion" Label="Préparer un remède" Stance="debout" Kind="Cauldron" RightItem="Ladle" LeftItem="Herbs" In="BrewIn" Loop="Stir" Out="BrewOut"/>
+  <UnstanceData Name="TrainDummy" Label="S'entraîner au mannequin" Stance="debout" Kind="Dummy" In="TrainIn" Loop="Attack" Out="TrainOut"/>
+  <UnstanceData Name="WipeTable" Label="Essuyer la table" Stance="debout" Kind="Table" In="WipeIn" Loop="Wipe" Out="WipeOut"/>
+  <UnstanceData Name="ReadShelf" Label="Consulter les livres" Stance="debout" Kind="Bookshelf" RightItem="Book" In="ShelfIn" Loop="Read" Out="ShelfOut"/>
+  <UnstanceData Name="FamilyMeal" Label="Manger en famille" Stance="assis" Kind="Chair" RightItem="Spoon" In="EatIn" Loop="EatSitting" Out="EatOut"/>
 </Unstances>

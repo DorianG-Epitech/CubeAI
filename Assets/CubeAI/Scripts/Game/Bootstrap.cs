@@ -12,13 +12,15 @@ public class Bootstrap : MonoBehaviour
         cam.gameObject.AddComponent<DebugLinesRenderer>();
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 60; RenderSettings.fogEndDistance = 160;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        foreach (var a in System.Environment.GetCommandLineArgs()) { if (a == "-cubes") { Q.UseModels = false; Npc.ModelMode = false; } if (a == "-noflip") WorldBuilder.WallFlip = -1; if (a == "-smoke") { Life.Enabled = false; Weather.Locked = true; } }
         ActionDb.Load();
         var w = new GameObject("Monde").AddComponent<WorldBuilder>();
         w.Build();
         new GameObject("Cycle jour-nuit").AddComponent<DayNight>();
+        new GameObject("Météo").AddComponent<Weather>();
         PlayerCtl.Create(new Vector3(0, 0.1f, -7), 0);
         var ui = new GameObject("UI");
         ui.AddComponent<Hud>(); ui.AddComponent<DebugOverlay>(); ui.AddComponent<Smoke>();
-        GameLog.Add("Bienvenue au village des cubes ! F1 : aide, Tab : debug IA, M : scénarios.");
+        GameLog.Add("Bienvenue au village ! F1 : aide, Tab : debug IA, I : fiche PNJ, M : scénarios.");
     }
 }

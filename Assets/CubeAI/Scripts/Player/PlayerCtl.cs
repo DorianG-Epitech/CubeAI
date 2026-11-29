@@ -17,6 +17,10 @@ public class PlayerCtl : MonoBehaviour
     Vector3 vel;
     public bool crouching, running, alive = true;
     public float health = 100;
+    public int money = 12;          // sous
+    public int wanted;              // amende due (crimes vus par des témoins)
+    public string outfit = "paysan";
+    float nextTrespass;
     public readonly WObj[] slots = new WObj[6];
     public int sel;
     public float lastSwing = -9;
@@ -96,6 +100,7 @@ public class PlayerCtl : MonoBehaviour
         if (Input.GetMouseButtonDown(1)) Throw();
         if (Input.GetKeyDown(KeyCode.G)) DropSelected();
         if (Input.GetKeyDown(KeyCode.H)) Shout();
+        if (Input.GetKeyDown(KeyCode.J)) { outfit = outfit == "paysan" ? "noble" : "paysan"; Bubble(outfit == "noble" ? "(habits de noble)" : "(habits de paysan)"); }
     }
 
     public float inputX, inputZ; public bool inputRun, inputJump, inputCrouch; // utilisable par le test automatique
@@ -195,6 +200,23 @@ public class PlayerCtl : MonoBehaviour
                 if (witnesses.Count > 0) lastCrime = Time.time;
             }
         }
+        // v2 : vol à l'étal ou dans une maison (si quelqu'un le voit)
+        if (Life.Enabled && (o.shop || (o.family != null && !(o.holder is WObj ws && ws.so == SoKind.GuardStash))))
+        {
+            var victim = o.shop ? o.shop : o.family.Alive.FirstOrDefault();
+            var wit = Npc.All.Where(n => n && !n.dead && n.role != Role.Bandit && n.seesPlayer && Vector3.Distance(n.transform.position, transform.position) < 16).ToList();
+            o.stolenFrom = victim;
+            if (wit.Count > 0)
+            {
+                int fine = Mathf.Max(3, (o.price > 0 ? o.price : Economy.Price(o.item)) * 2);
+                wanted += fine;
+                foreach (var w in wit) { w.PlayerMem.relation -= w == victim ? 30 : 15; w.Bark(w == victim ? "Au voleur ! C'est à moi, ça !" : "Au voleur ! Gardes !"); w.anger = Mathf.Min(1, w.anger + 0.5f); }
+                Npc.PlayerDeed("vol", $"a volé {o.label}" + (victim ? $" à {victim.displayName}" : ""), -0.7f, victim, 16);
+                GameLog.Add($"[CRIME] Vol de {o.label} vu par {string.Join(", ", wit.Select(w => w.displayName))} : amende {fine} sous.");
+                if (wit.Any(w => w.role == Role.Guard || w.role == Role.WallGuard)) { foreach (var g in wit.Where(w => w.role == Role.Guard)) g.Say("Halte, voleur !"); }
+            }
+            o.shop = null; o.family = null; o.price = 0;
+        }
         // un PNJ qui avait mis cet objet de côté l'oublie (il ne peut plus le remettre en place)
         foreach (var n in Npc.All)
             if (n.state[El.ItemSetAside].id == o.wuid) { n.state[El.ItemSetAside] = Els.Default(El.ItemSetAside); n.Say($"Hé ! C'est mon {o.label} !"); n.PlayerMem.relation -= 5; }
@@ -238,6 +260,27 @@ public class PlayerCtl : MonoBehaviour
         Bubble(text);
         dialogText = $"Toi : « {text} »\n{dialogNpc.displayName} : {dialogNpc.Answer(text, this)}";
         freeText = "";
+    }
+    public void ClearCrimes() { wanted = 0; crimeWitnessedBy.Clear(); lastCrime = -999; foreach (var n in Npc.All) if (n.role == Role.Guard || n.role == Role.WallGuard) { n.PlayerMem.lastAggression = -999; if (ReferenceEquals(n.threat, this)) n.threat = null; } }
+    public void ReturnStolen(Npc guard)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            var s = slots[i];
+            if (!s || !s.stolenFrom) continue;
+            ForceRelease(s);
+            var v = s.stolenFrom; s.stolenFrom = null;
+            if (v && v.homeStash) s.Stash(v.homeStash); else { s.gameObject.SetActive(false); WorldBuilder.Recycle(s); }
+            GameLog.Add($"[LOI] {s.label} rendu à {(v ? v.displayName : "son propriétaire")}.");
+        }
+    }
+    /// Intrusion de nuit : avertissement puis délit si on reste.
+    public void Trespass(Npc owner)
+    {
+        if (Time.time < nextTrespass) return;
+        nextTrespass = Time.time + 12;
+        owner.PlayerMem.relation -= 8; owner.fear = Mathf.Min(1, owner.fear + 0.3f);
+        if (owner.PlayerMem.relation < -20) { wanted += 5; Npc.PlayerDeed("intrusion", $"s'est introduit chez les {owner.family?.name} en pleine nuit", -0.5f, owner); }
     }
     public void CloseDialog() { if (dialogNpc) dialogNpc.talkingTo = null; dialogNpc = null; }
 

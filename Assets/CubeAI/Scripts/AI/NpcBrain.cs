@@ -41,6 +41,7 @@ public partial class Npc
     {
         if (Time.time < pausedUntil) return;
         hunger = Mathf.Min(100, hunger + hungerRate * DayNight.GameMinutesThisFrame);
+        UpdateLife();
         goapWorld.hungry = hunger >= 50;
         if (Time.time >= nextPercept) { nextPercept = Time.time + 0.25f; Perceive(); }
         if (threat != null && (Time.time > threatUntil || !TargetAlive(threat))) { if (threat is PlayerCtl) GameLog.Add($"{displayName} se calme."); threat = null; forceThink = true; }
@@ -91,6 +92,7 @@ public partial class Npc
                     m.lastGreet = Time.time;
                     Say(m.relation > 40 ? $"Ah, salut l'ami !" : m.relation < -20 ? "Encore toi..." : m.aggressions > 0 ? "Je t'ai à l'œil." : "Bonjour, étranger.");
                 }
+                ReactToPlayer(p, dist);
                 // un garde qui voit une arme dégainée surveille
                 if ((role == Role.Guard) && p.HoldingWeapon && dist < 12 && !Hostile(p)) confiscateWatch += 0.25f; else confiscateWatch = Mathf.Max(0, confiscateWatch - 0.25f);
             }
@@ -161,6 +163,9 @@ public partial class Npc
                 if (WantsFight || role == Role.Guard || role == Role.WallGuard) { SetThreat(m.payload, 30); Say($"J'arrive, {m.from.displayName} !"); }
                 else if (Vector3.Distance(m.from.transform.position, transform.position) < 12) SetThreat(m.payload, 12);
                 break;
+            default:
+                LifeMessage(m);
+                break;
             case "Salut":
                 inbox.Remove(m);
                 if (behavior != "Dormir" && threat == null) { var f = m.from; Say($"Salut, {f.displayName} !"); Mem(f).relation += 1; }
@@ -188,7 +193,8 @@ public partial class Npc
     {
         float h = DayNight.Hour;
         bool night = h >= 21 || h < 6;
-        if (Time.time < forcedWakeUntil && role != Role.Guard && role != Role.WallGuard) return "Flâner";
+        if (Time.time < forcedWakeUntil && role != Role.Guard && role != Role.WallGuard) return v2 ? "Temps libre" : "Flâner";
+        var lifeB = LifeSchedule(); if (lifeB != null) return lifeB;
         switch (role)
         {
             case Role.Villager: return night ? "Dormir" : "Flâner";
@@ -220,9 +226,10 @@ public partial class Npc
         if (role == Role.Guard && confiscateWatch >= 3f && PlayerCtl.I && PlayerCtl.I.HoldingWeapon) utility["Confisquer"] = 80;
         if (state[El.ItemsToReturn].v != "aucun") utility["Ranger confisqué"] = 70;
         if (role == Role.WallGuard && WorldBuilder.BanditsNear(45)) utility["Créneau"] = 88;
-        if (goapWorld.hungry && Time.time >= goapRetryAt && role != Role.Guard && role != Role.WallGuard && role != Role.Bandit && role != Role.Kcd1 && role != Role.Kcd2)
+        if (goapWorld.hungry && (!v2 || Life.Enabled) && Time.time >= goapRetryAt && role != Role.Guard && role != Role.WallGuard && role != Role.Bandit && role != Role.Kcd1 && role != Role.Kcd2)
             utility["Faim (GOAP)"] = Mathf.Lerp(45, 85, (hunger - 50) / 50f) + (behavior == "Faim (GOAP)" ? 10 : 0);
         if (behavior == "Dormir" && utility.ContainsKey("Faim (GOAP)")) utility["Faim (GOAP)"] -= 40; // on ne se réveille pas pour manger
+        LifeUtilities();
         if (forcedBehavior != null && Time.time > forcedUntil) forcedBehavior = null;
         if (forcedBehavior != null) utility[forcedBehavior] = 99;
 
@@ -295,6 +302,7 @@ public partial class Npc
         {
             var m = PlayerMem; m.aggressions++; m.relation -= 35; m.lastAggression = Time.time;
             PlayerCtl.lastCrime = Time.time; PlayerCtl.crimeWitnessedBy.Add(this);
+            if (Life.Enabled && role != Role.Bandit) { PlayerDeed("agression", $"a frappé {displayName}", -0.6f, this); p.wanted += 6; anger = Mathf.Min(1, anger + 0.6f); fear = Mathf.Min(1, fear + (1 - pers.Bravery) * 0.6f); }
         }
         if (attacker != null) SetThreat(attacker, 30);
         Noise.Emit(transform.position, 14, attacker, "cri");
@@ -339,13 +347,23 @@ public partial class Npc
         pose = "debout"; kcd1Sitting = false;
         bodyR.sharedMaterial = Mats.Get(Color.Lerp(color, Color.gray, 0.7f));
         Say("Argh...", 2);
+        if (Life.Enabled) OnDeathLife(killer);
         GameLog.Add($"[MORT] {displayName} est mort" + (killer is PlayerCtl ? " (tué par le joueur)" : killer is Npc k ? $" (tué par {k.displayName})" : ""));
         if (killer is PlayerCtl) foreach (var n in All) if (n != this && !n.dead && Vector3.Distance(n.transform.position, transform.position) < 25) { n.PlayerMem.relation -= 30; }
     }
+    void HideCorpse() { gameObject.SetActive(false); GameLog.Add($"{displayName} a été enterré au cimetière."); }
+    public void Resurrect()
+    {
+        gameObject.SetActive(true); deadAt = -999;
+        dead = false; health = maxHealth; threat = null; ApplyBodyColor();
+        var p = homePos; p.y = Nav.HeightAt(p); transform.position = p; forceThink = true;
+        mourning = 0; sadness = 0;
+    }
     void Respawn()
     {
+        if (Life.Enabled && Life.PermanentDeath && role != Role.Bandit && role != Role.Guard && role != Role.WallGuard) { deadAt = Time.time + 1e6f; HideCorpse(); return; }
         dead = false; health = maxHealth; threat = null;
-        bodyR.sharedMaterial = Mats.Get(color);
+        ApplyBodyColor();
         if (role == Role.Bandit) { gameObject.SetActive(false); return; }
         var p = homePos; p.y = Nav.HeightAt(p); transform.position = p;
         GameLog.Add($"{displayName} est de retour (réapparition)");

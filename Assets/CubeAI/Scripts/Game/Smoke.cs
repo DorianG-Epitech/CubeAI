@@ -63,7 +63,9 @@ public partial class Smoke : MonoBehaviour
 
     IEnumerator Run()
     {
+        Life.Enabled = false; Weather.Locked = true; Weather.State = "soleil";
         yield return new WaitForSeconds(2f);
+        if (Arg("-v2only") != null) { yield return RunV2(); results.Insert(0, $"CubeAI – test v2 : {pass} PASS / {fail} FAIL\n\n"); File.WriteAllText(Path.Combine(dir, "results.txt"), results.ToString()); Application.Quit(); yield break; }
         var jan = N("Jan"); var hana = N("Hana"); var petr = N("Petr"); var zdena = N("Zdena"); var vojta = N("Vojta"); var tomas = N("Tomas");
         var radek = N("Radek"); var lida = N("Lida"); var ondrej = N("Ondrej"); var karel = N("Karel"); var bohdan = N("Bohdan"); var marta = N("Marta");
         var a1 = O("Banc A1 (taverne)");
@@ -369,6 +371,7 @@ public partial class Smoke : MonoBehaviour
         yield return new WaitForSeconds(0.6f);
         yield return Shot("23_statistiques_fin");
 
+        yield return RunV2();
         results.Insert(0, $"CubeAI – test automatique : {pass} PASS / {fail} FAIL\n\n");
         File.WriteAllText(Path.Combine(dir, "results.txt"), results.ToString());
         Debug.Log($"[TEST] TERMINÉ {pass} PASS / {fail} FAIL");

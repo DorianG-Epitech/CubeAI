@@ -38,6 +38,7 @@ public static class CubeBuild
         Physics.IgnoreLayerCollision(8, 10, true); // le joueur ne bute pas sur les petits objets
 
         Directory.CreateDirectory(Root + "/Resources");
+        QImport.MakeControllers();
         var mp = Root + "/Resources/M_Toon.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
         if (!m) { m = new Material(Shader.Find("CubeAI/Toon")); AssetDatabase.CreateAsset(m, mp); }

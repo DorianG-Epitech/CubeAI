@@ -247,6 +247,8 @@ public static class Trees
             case "Faim (GOAP)":
                 return new GoapHungerNode();
         }
+        var lt = LifeTrees.Build(name, npc);
+        if (lt != null) return lt;
         return new WaitNode(1f) { title = "Inconnu : " + name };
     }
 

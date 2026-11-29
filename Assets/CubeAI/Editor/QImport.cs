@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 /// Réglages d'import des assets Quaternius (CC0) : rig Humanoid pour les personnages et la
@@ -71,7 +72,40 @@ public class QImport : AssetPostprocessor
     public static void Reimport()
     {
         AssetDatabase.ImportAsset("Assets/CubeAI/Resources/Q", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+        MakeControllers();
         Inspect();
+    }
+
+    /// Contrôleurs d'animation générés : un état par clip (nom sans « Rig| »), passe IK activée
+    /// (regard, mains vers la bouche, mains jointes pour prier...).
+    public static void MakeControllers()
+    {
+        Directory.CreateDirectory("Assets/CubeAI/Resources/Q/Ctrl");
+        Make("Assets/CubeAI/Resources/Q/Anim/UAL.fbx", "Assets/CubeAI/Resources/Q/Ctrl/Humanoid.controller", "Idle_Loop", true);
+        foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/CubeAI/Resources/Q/Animals" }))
+        {
+            var p = AssetDatabase.GUIDToAssetPath(guid);
+            Make(p, "Assets/CubeAI/Resources/Q/Ctrl/" + Path.GetFileNameWithoutExtension(p) + ".controller", "Idle", false);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[CubeAI] contrôleurs générés");
+    }
+    static void Make(string fbx, string outPath, string def, bool ik)
+    {
+        AssetDatabase.DeleteAsset(outPath);
+        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(outPath);
+        var layer = ctrl.layers[0];
+        layer.iKPass = ik;
+        var layers = ctrl.layers; layers[0] = layer; ctrl.layers = layers;
+        var sm = ctrl.layers[0].stateMachine;
+        foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
+        {
+            var n = clip.name.Contains("|") ? clip.name.Substring(clip.name.LastIndexOf('|') + 1) : clip.name;
+            var st = sm.AddState(n);
+            st.motion = clip;
+            st.iKOnFeet = false;
+            if (n == def) sm.defaultState = st;
+        }
     }
     public static void Inspect()
     {

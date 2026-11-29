@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public enum Role { Villager, Innkeeper, Farmer, Smith, Guard, WallGuard, Rider, Sleeper, Customer, Kcd1, Kcd2, Bandit }
+public enum Role { Villager, Innkeeper, Farmer, Smith, Guard, WallGuard, Rider, Sleeper, Customer, Kcd1, Kcd2, Bandit,
+    Priest, Healer, Merchant, Baker, Woodcutter, Homemaker, Child, Beggar, Waitress }
 
 public sealed class NpcMsg { public string type; public Npc from; public object payload; public float t; }
 
@@ -63,8 +64,25 @@ public partial class Npc : MonoBehaviour
     readonly List<NpcMsg> inbox = new List<NpcMsg>();
 
     public Transform HandAnchor(El h) => h == El.LeftHand ? handL : handR;
-    public Vector3 Eye => transform.position + Vector3.up * (pose == "cheval" ? 1.9f : pose == "assis" ? 1.1f : pose == "allonge" ? 0.9f : pose == "accroupi" ? 0.6f : 0.9f);
-    public bool StanceBlocksWalking => state[El.Stance].v == "assis" || state[El.Stance].v == "allonge" || state[El.Unstance].v != "aucun" || state[El.Minigame].v != "aucun";
+    public Vector3 Eye => transform.position + Vector3.up * EyeH;
+    float EyeH
+    {
+        get
+        {
+            bool m = avatar && ModelMode; float k = m ? ageScale : 1;
+            switch (pose)
+            {
+                case "cheval": return m ? 2.4f : 1.9f;
+                case "assis": return m ? 1.25f * k : 1.1f;
+                case "allonge": return m ? 0.75f : 0.9f;
+                case "accroupi": return m ? 1.0f * k : 0.6f;
+                case "agenouille": return m ? 1.15f * k : 0.6f;
+                default: return m ? 1.62f * k : 0.9f;
+            }
+        }
+    }
+    public float ageScale = 1;
+    public bool StanceBlocksWalking => state[El.Stance].v == "assis" || state[El.Stance].v == "allonge" || state[El.Stance].v == "agenouille" || state[El.Stance].v == "appuye" || state[El.Unstance].v != "aucun" || state[El.Minigame].v != "aucun";
 
     public static Npc Create(string name, Role role, Color col, Vector3 pos, float yaw = 0)
     {
@@ -139,6 +157,9 @@ public partial class Npc : MonoBehaviour
         {
             case "assis":
             case "allonge":
+            case "agenouille":
+            case "appuye":
+                if (!so) break;
                 so.user = this;
                 var sp = so.SeatPos;
                 transform.position = new Vector3(sp.x, so.transform.position.y, sp.z);
@@ -263,6 +284,7 @@ public partial class Npc : MonoBehaviour
         if (st == "accroupi") return 1.3f;
         float s = running ? 4.6f : 2.3f;
         if (health < 30) s *= 0.7f;
+        s *= LifeSpeedFactor;
         return s;
     }
     void UpdateMove()
@@ -450,6 +472,7 @@ public partial class Npc : MonoBehaviour
     // ================================================================== animation procédurale & pose
     void UpdatePose()
     {
+        if (avatar && ModelMode) { UpdateAvatar(); return; }
         Vector3 lp = Vector3.zero; Quaternion lr = Quaternion.identity; Vector3 ls = Vector3.one;
         switch (pose)
         {
@@ -458,6 +481,8 @@ public partial class Npc : MonoBehaviour
             case "cheval": lp = new Vector3(0, 1.05f, 0); break;
             case "charrette": lp = new Vector3(0, 0.55f, 0.35f); break;
             case "accroupi": ls = new Vector3(1.05f, 0.62f, 1.05f); break;
+            case "agenouille": ls = new Vector3(1.05f, 0.7f, 1.05f); lp = new Vector3(0, 0, 0.1f); break;
+            case "appuye": lr = Quaternion.Euler(-8, 0, 0); break;
         }
         if (dead) { lp = new Vector3(0, 0.38f, 0); lr = Quaternion.Euler(0, 0, 90); }
         float t = Time.time - animT0;

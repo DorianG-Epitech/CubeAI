@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SoKind { None, Bench, Stool, Bed, Table, Stash, GuardStash, Stove, Barrel, Horse, Cart, Battlement, RockPile, Basket, Workbench, Well }
-public enum ItemKind { None, Bowl, Fork, Spoon, Bread, Carrot, Coins, Sword, Club, Bow, Rock, Torch, Chicken, Beer, Clothes, Shoe, Hammer, Ladle, Apple }
+public enum SoKind { None, Bench, Stool, Bed, Table, Stash, GuardStash, Stove, Barrel, Horse, Cart, Battlement, RockPile, Basket, Workbench, Well,
+    Chair, Pew, Altar, Lectern, LeanSpot, WashTub, Basin, ChoppingBlock, FishingSpot, FieldPlot, Cow, Coop, Oven, KneadTable, Fireplace, BegSpot, Stall, Desk, Grave, Dummy, DiceTable, SweepSpot, GroundSpot, Bookshelf, Cauldron, Hay }
+public enum ItemKind { None, Bowl, Fork, Spoon, Bread, Carrot, Coins, Sword, Club, Bow, Rock, Torch, Chicken, Beer, Clothes, Shoe, Hammer, Ladle, Apple,
+    Axe, Broom, FishingRod, Book, Dice, Scythe, Bucket, Dough, Laundry, Quill, Potion, Fish, Grain, Herbs, Rosary, Log, Cheese, Sausage, Hoe, Needle, Cup, Spear, Dagger, Shield, Doll }
 public enum ItemCat { None, Food, Ingredient, Money, Weapon, Tool, Light, Misc }
 
 /// Objet du monde identifié par un wuid (slides 41-52 : "wuid – identifiant d'objet dans le monde", "so – smart object").
@@ -34,6 +36,11 @@ public class WObj : MonoBehaviour
     public bool full;        // bol rempli / chope pleine
     public bool interior;
     public WObj linkedStash; // coffre près du lit
+    public int price;        // prix de vente (étal du marchand) ; 0 = pas à vendre
+    public Npc shop;         // marchand qui vend cet objet (le prendre sans payer = vol)
+    public Family family;    // foyer propriétaire (maison, table, nourriture)
+    public Npc stolenFrom;   // objet volé (à rendre au garde)
+    public Animal animal;    // vache traite, cheval...
     public Rigidbody rb;
     public Light lightSrc;
     public float thrownDamage;

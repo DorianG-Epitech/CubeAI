@@ -23,6 +23,7 @@ public partial class Npc
         if (p.HoldingWeapon) l.Add(new Opt { id = 8, text = "Menacer avec l'arme" });
         if (behavior == "Dormir" && state[El.Stance].v == "allonge") l.Add(new Opt { id = 9, text = "Le secouer pour le réveiller" });
         l.Add(new Opt { id = 0, text = "Au revoir." });
+        LifeOptions(l, p);
         return l;
     }
 
@@ -46,6 +47,29 @@ public partial class Npc
             case "Flâner": return "je me promène";
             case "Assis (KCD1)": case "Assis (KCD2)": return "je me repose sur ce banc";
             case "Discussion": return "je parle avec toi";
+            case "Bavarder": case "Écouter": return chatPartner ? $"je discute avec {chatPartner.displayName}" : "je bavarde";
+            case "Repas en famille": return "je mange en famille";
+            case "Messe": return "j'assiste à la messe";
+            case "Prêtre": return "je sers le Seigneur";
+            case "Bûcheron": return "je coupe du bois";
+            case "Boulangère": return "je fais le pain";
+            case "Marchand": return "je tiens mon étal";
+            case "Guérisseuse": return "je prépare des remèdes";
+            case "Ménage": return "je m'occupe de la maison";
+            case "Jouer": return "je joue !";
+            case "Mendier": return "je mendie, un sou s'il vous plaît";
+            case "Soirée taverne": return "je bois un coup à la taverne";
+            case "S'abriter": return "je m'abrite de la pluie";
+            case "Se chauffer": return "je me réchauffe près du feu";
+            case "Garder le lit": return "je suis malade, je garde le lit";
+            case "Se faire soigner": return "je vais voir la guérisseuse";
+            case "Se recueillir": return "je me recueille sur une tombe";
+            case "Boire": return "je vais boire un peu d'eau";
+            case "Se laver": return "je fais ma toilette";
+            case "Arrêter": return "je viens t'arrêter";
+            case "Serveuse": return "je sers les clients";
+            case "Champs": return "je travaille aux champs";
+            case "Pêcher": return "je pêche";
         }
         return behavior.ToLower();
     }
@@ -72,7 +96,9 @@ public partial class Npc
         bool asleep = behavior == "Dormir" && state[El.Stance].v == "allonge";
         bool hostile = Hostile(p);
         if (asleep && id != 9 && id != 0) return "Zzz... zzz... (il dort profondément)";
+        if (id >= 40 && id <= 42 && LifeAnswer(id, p, out var law)) return law;
         if (hostile && id != 4 && id != 0) return m.aggressions > 0 ? "Tu oses me parler après m'avoir frappé ?! Dégage !" : "Je n'ai rien à te dire, brigand.";
+        if (id >= 20 && LifeAnswer(id, p, out var la)) return la;
         switch (id)
         {
             case 1:
@@ -80,6 +106,7 @@ public partial class Npc
                 if (m.relation > 50) return $"Ah, mon ami ! Toujours un plaisir. Moi c'est {displayName}, tu te souviens ?";
                 if (m.aggressions > 0) return $"Bonjour... Je n'ai pas oublié que tu m'as frappé {m.aggressions} fois.";
                 if (m.talks > 3) return "Re-bonjour. Tu es bavard, toi.";
+                if (Life.Enabled && job != "") return friendliness > 0.5f ? $"Bonjour ! Je m'appelle {displayName}, je suis {job} ici. Bienvenue au village." : $"Mouais. Bonjour. {displayName}, {job}.";
                 return friendliness > 0.5f ? $"Bonjour ! Je m'appelle {displayName}. Bienvenue au village des cubes." : $"Mouais. Bonjour. {displayName}.";
             case 2:
             {
@@ -101,6 +128,7 @@ public partial class Npc
             case 6: return Gossip();
             case 7:
                 m.insults++; m.relation -= 15;
+                if (Life.Enabled) { PlayerDeed("insulte", $"a insulté {displayName}", -0.3f, this, 10); anger = Mathf.Min(1, anger + 0.4f * (1.2f - pers.A)); }
                 if (WantsFight && m.relation < -30) { SetThreat(p, 20); m.lastAggression = Time.time; return "Répète un peu pour voir ?! (il passe à l'attaque)"; }
                 return m.relation < -20 ? "Va-t'en, malotru !" : "Charmant... vraiment charmant.";
             case 8:
@@ -180,6 +208,7 @@ public partial class Npc
                 break;
         }
         goapVersion++;
+        if (Life.Enabled) { PlayerDeed("cadeau", $"a offert {it.label} à {displayName}", 0.4f, this, 10); joy = Mathf.Min(1, joy + 0.3f); }
         GameLog.Add($"Le joueur donne {it.label} à {displayName} → {goapWorld}");
         return ans;
     }

@@ -12,8 +12,8 @@
   <EquipmentAction Name="TakeOffArmor" From="armure" To="vetements" StashKind="GuardStash" Duration="2.0" Fragment="ArmorOff" InstantToo="True"/>
 
   <!-- ===================================== BANC / TABOURET -->
-  <ChangeStanceAction Name="SitDown" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool" Duration="1.0" Fragment="SitDown"/>
-  <ChangeStanceAction Name="SitDown" Urgency="Instant" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool"/>
+  <ChangeStanceAction Name="SitDown" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool,Chair,Pew,GroundSpot,Desk" Duration="1.0" Fragment="SitDown"/>
+  <ChangeStanceAction Name="SitDown" Urgency="Instant" FromStance="debout" ToStance="assis" SoKinds="Bench,Stool,Chair,Pew,GroundSpot,Desk"/>
   <ChangeStanceAction Name="StandUpFromSitting" FromStance="assis" ToStance="debout" Duration="1.0" Fragment="StandUp"/>
   <ChangeStanceAction Name="StandUpFromSitting" Urgency="Slow" FromStance="assis" ToStance="debout" Duration="2.2" Fragment="StandUpSlow"/>
   <ChangeStanceAction Name="StandUpFromSitting" Urgency="Fast" FromStance="assis" ToStance="debout" Duration="0.35" Fragment="StandUpFast"/>
@@ -23,7 +23,7 @@
   <ChangeStanceToCombatAction Name="StandUpFromSittingToCombatBothHand" Urgency="Fast" FromStance="assis" ToStance="debout" Hand="Both" Duration="0.7" Fragment="StandUpDrawBoth"/>
 
   <!-- ===================================== LIT -->
-  <ChangeStanceAction Name="LieDown" FromStance="debout" ToStance="allonge" SoKinds="Bed" Duration="1.4" Fragment="LieDown" InstantToo="True">
+  <ChangeStanceAction Name="LieDown" FromStance="debout" ToStance="allonge" SoKinds="Bed,Hay" Duration="1.4" Fragment="LieDown" InstantToo="True">
     <Conditions><LeftHandCondition RequiresEmpty="True"/><RightHandCondition RequiresEmpty="True"/></Conditions>
   </ChangeStanceAction>
   <ChangeStanceAction Name="StandUpFromLying" FromStance="allonge" ToStance="debout" Duration="1.4" Fragment="StandUpFromLying">
@@ -33,6 +33,19 @@
   <ChangeStanceAction Name="StandUpFromLying" Urgency="Fast" FromStance="allonge" ToStance="debout" Duration="0.5" Fragment="JumpOutOfBed"/>
   <ChangeStanceAction Name="StandUpFromLying" Urgency="Instant" FromStance="allonge" ToStance="debout"/>
   <ChangeStanceAction Name="SitUpFromLying" FromStance="allonge" ToStance="assis" SoKinds="Bed" RequiresEqualFromToObjects="True" Duration="1.0" Fragment="SitUp"/>
+
+  <!-- ===================================== v2 : AGENOUILLÉ / ADOSSÉ (nouvelles postures) -->
+  <ChangeStanceAction Name="Kneel" FromStance="debout" ToStance="agenouille" SoKinds="Altar,FieldPlot,WashTub,Grave,BegSpot,Coop,GroundSpot,Fireplace" Duration="1.0" Fragment="Kneel" InstantToo="True"/>
+  <ChangeStanceAction Name="StandUpFromKneeling" FromStance="agenouille" ToStance="debout" Duration="0.9" Fragment="StandUp"/>
+  <ChangeStanceAction Name="StandUpFromKneeling" Urgency="Slow" FromStance="agenouille" ToStance="debout" Duration="2.0" Fragment="StandUpSlow"/>
+  <ChangeStanceAction Name="StandUpFromKneeling" Urgency="Fast" FromStance="agenouille" ToStance="debout" Duration="0.35" Fragment="StandUpFast"/>
+  <ChangeStanceAction Name="StandUpFromKneeling" Urgency="Instant" FromStance="agenouille" ToStance="debout"/>
+  <ChangeStanceToCombatAction Name="StandUpFromKneelingToCombatRightHand" Urgency="Fast" FromStance="agenouille" ToStance="debout" Hand="Right" Duration="0.6" Fragment="StandUpDrawWeapon"/>
+  <ChangeStanceAction Name="LeanAgainst" FromStance="debout" ToStance="appuye" SoKinds="LeanSpot" Duration="0.6" Fragment="Lean" InstantToo="True"/>
+  <ChangeStanceAction Name="StopLeaning" FromStance="appuye" ToStance="debout" Duration="0.5" Fragment="StopLean" InstantToo="True"/>
+  <ChangeStanceAction Name="StopLeaning" Urgency="Fast" FromStance="appuye" ToStance="debout" Duration="0.2" Fragment="StandUpFast"/>
+  <ChangeStanceToCombatAction Name="StopLeaningToCombatRightHand" Urgency="Fast" FromStance="appuye" ToStance="debout" Hand="Right" Duration="0.4" Fragment="StandUpDrawWeapon"/>
+  <ChangeStanceAction Name="KneelFromSitting" FromStance="assis" ToStance="agenouille" SoKinds="GroundSpot" RequiresEqualFromToObjects="True" Duration="0.8" Fragment="Kneel"/>
 
   <!-- ===================================== CHEVAL / CHARRETTE / ACCROUPI (slide 26) -->
   <ChangeStanceAction Name="MountHorse" FromStance="debout" ToStance="cheval" SoKinds="Horse" Duration="1.5" Fragment="MountHorse" InstantToo="True"/>

@@ -9,6 +9,7 @@ public static class ActionDb
 {
     public static readonly List<ActionTemplate> Templates = new List<ActionTemplate>();
     public static readonly List<UnstanceData> Unstances = new List<UnstanceData>();
+    public static UnstanceData Unstance(string name) => Unstances.Find(u => u.Name == name);
     public static int XmlEntries, GeneratedCount;
     static bool loaded;
 
@@ -137,6 +138,31 @@ public static class Items
             case ItemKind.Hammer: return "marteau";
             case ItemKind.Ladle: return "louche";
             case ItemKind.Apple: return "pomme";
+            case ItemKind.Axe: return "hache";
+            case ItemKind.Broom: return "balai";
+            case ItemKind.FishingRod: return "canne à pêche";
+            case ItemKind.Book: return "livre";
+            case ItemKind.Dice: return "dés";
+            case ItemKind.Scythe: return "faux";
+            case ItemKind.Bucket: return "seau";
+            case ItemKind.Dough: return "pâte";
+            case ItemKind.Laundry: return "linge";
+            case ItemKind.Quill: return "plume";
+            case ItemKind.Potion: return "remède";
+            case ItemKind.Fish: return "poisson";
+            case ItemKind.Grain: return "sac de grain";
+            case ItemKind.Herbs: return "herbes";
+            case ItemKind.Rosary: return "chapelet";
+            case ItemKind.Log: return "bûche";
+            case ItemKind.Cheese: return "fromage";
+            case ItemKind.Sausage: return "saucisse";
+            case ItemKind.Hoe: return "houe";
+            case ItemKind.Needle: return "aiguille";
+            case ItemKind.Cup: return "gobelet";
+            case ItemKind.Spear: return "lance";
+            case ItemKind.Dagger: return "dague";
+            case ItemKind.Shield: return "bouclier";
+            case ItemKind.Doll: return "poupée";
         }
         return k.ToString();
     }
@@ -144,7 +170,10 @@ public static class Items
     {
         switch (k)
         {
-            case ItemKind.Bread: case ItemKind.Apple: return ItemCat.Food;
+            case ItemKind.Bread: case ItemKind.Apple: case ItemKind.Cheese: case ItemKind.Sausage: case ItemKind.Fish: return ItemCat.Food;
+            case ItemKind.Grain: case ItemKind.Herbs: case ItemKind.Dough: return ItemCat.Ingredient;
+            case ItemKind.Spear: case ItemKind.Dagger: return ItemCat.Weapon;
+            case ItemKind.Axe: case ItemKind.Broom: case ItemKind.FishingRod: case ItemKind.Scythe: case ItemKind.Bucket: case ItemKind.Hoe: case ItemKind.Quill: case ItemKind.Needle: return ItemCat.Tool;
             case ItemKind.Carrot: return ItemCat.Ingredient;
             case ItemKind.Coins: return ItemCat.Money;
             case ItemKind.Sword: case ItemKind.Club: case ItemKind.Bow: return ItemCat.Weapon;
@@ -163,6 +192,11 @@ public static class Items
             case ItemKind.Hammer: return 16;
             case ItemKind.Torch: return 12;
             case ItemKind.Rock: return 14;
+            case ItemKind.Axe: return 28;
+            case ItemKind.Spear: return 30;
+            case ItemKind.Dagger: return 20;
+            case ItemKind.Scythe: return 24;
+            case ItemKind.Log: return 12;
         }
         return 5;
     }

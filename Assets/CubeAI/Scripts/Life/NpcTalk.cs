@@ -88,7 +88,8 @@ public partial class Npc
             case 40:
                 if (p.money < p.wanted) { ans = $"Tu n'as que {p.money} sous ? Rends ce que tu as volé, ou c'est le cachot !"; return true; }
                 p.money -= p.wanted; goapWorld.money += p.wanted; GameLog.Add($"[LOI] Le joueur paie une amende de {p.wanted} sous à {displayName}.");
-                p.ClearCrimes(); m.relation += 10; ans = "Bien. Que je ne t'y reprenne pas."; return true;
+                bool had = p.slots.Any(x => x && x.stolenFrom); p.ReturnStolen(this);
+                p.ClearCrimes(); m.relation += 10; ans = had ? "Bien. Et je confisque ce que tu as volé. Que je ne t'y reprenne pas." : "Bien. Que je ne t'y reprenne pas."; return true;
             case 41:
                 p.ReturnStolen(this); if (p.wanted > 0) p.wanted = Mathf.Max(0, p.wanted / 2);
                 ans = p.wanted > 0 ? $"C'est un début. Il reste {p.wanted} sous d'amende." : "Bon. Pour cette fois, on en reste là.";

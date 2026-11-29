@@ -62,10 +62,10 @@ public partial class Npc
         if (mourning > 0.4f && !night && Random.value < 0.5f) U("Se recueillir", 54);
         if (sadness > 0.75f && !night) U("Pleurer", 52);
         float slot = MealSlot(h);
-        if (family != null && slot >= 0 && lastMealSlot != DayNight.Day * 3 + (int)slot && role != Role.Merchant && role != Role.Waitress && role != Role.Innkeeper && WObj.AllObjs.Any(o => o.so == SoKind.Chair && o.family == family))
+        if (family != null && slot >= 0 && (lastMealSlot != DayNight.Day * 3 + (int)slot || behavior == "Repas en famille") && role != Role.Merchant && role != Role.Waitress && role != Role.Innkeeper && WObj.AllObjs.Any(o => o.so == SoKind.Chair && o.family == family))
             U("Repas en famille", 63);
-        if (Calendar.IsSunday && h >= 8.75f && h < 11 && lastMassDay != DayNight.Day && (pers.Piety > 0.3f || role == Role.Priest || Child)) U("Messe", 70);
-        if (!Calendar.IsSunday && h >= 6.5f && h < 7.5f && pers.Piety > 0.7f && lastPrayDay != DayNight.Day && !Child) U("Prier", 56);
+        if (Calendar.IsSunday && h >= 8.75f && h < 11 && (lastMassDay != DayNight.Day || behavior == "Messe") && (pers.Piety > 0.3f || role == Role.Priest || Child)) U("Messe", 70);
+        if (!Calendar.IsSunday && h >= 6.5f && h < 7.5f && pers.Piety > 0.7f && (lastPrayDay != DayNight.Day || behavior == "Prier") && !Child) U("Prier", 56);
         if (Weather.Raining && outdoors && role != Role.Woodcutter) U("S'abriter", 58 + wet * 10);
         if (Calendar.Temperature < 4 && !night && (h < 9 || h > 17)) U("Se chauffer", 54);
         if (!night && loneliness > 40 && Time.time > nextChatAt)

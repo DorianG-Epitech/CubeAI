@@ -20,6 +20,16 @@ public partial class Npc
     {
         ageScale = age < 2 ? 0.45f : age < 16 ? Mathf.Lerp(0.5f, 0.95f, (age - 2) / 14f) : age > 70 ? 0.96f : 1f;
         if (!avatar && body) body.localScale = Vector3.one * ageScale;
+        FitCollider();
+    }
+    /// Boîte de collision adaptée au corps affiché (cube 1 m ou humanoïde ~1,75 m × âge).
+    void FitCollider()
+    {
+        var bc = GetComponent<BoxCollider>(); if (!bc) return;
+        bool m = ModelMode && avatar;
+        float h = m ? 1.78f * bodyScale * ageScale : 1.0f * (avatar ? 1 : ageScale);
+        float w = m ? 0.62f * Mathf.Max(0.7f, ageScale) : 0.8f;
+        bc.size = new Vector3(w, h, w); bc.center = new Vector3(0, h / 2, 0);
     }
     public void SetBody(string path, float scale)
     {
@@ -47,6 +57,7 @@ public partial class Npc
         var nl = m ? avatar.anchorL : cubeAnchorL; var nr = m ? avatar.anchorR : cubeAnchorR; var nb = m ? avatar.beltAnchor : cubeBelt;
         Move(handL, nl); Move(handR, nr); Move(belt, nb);
         handL = nl; handR = nr; belt = nb;
+        FitCollider();
     }
     static void Move(Transform from, Transform to)
     {

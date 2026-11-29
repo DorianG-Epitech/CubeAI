@@ -19,7 +19,7 @@ public partial class Npc
         if (it) l.Add(new Opt { id = 4, text = $"Tiens, je te donne : {it.label}" });
         l.Add(new Opt { id = 5, text = "Tu m'en veux ?" });
         l.Add(new Opt { id = 6, text = "Des nouvelles du village ?" });
-        l.Add(new Opt { id = 7, text = "Insulter : « Espèce de cube mal équarri ! »" });
+        l.Add(new Opt { id = 7, text = Npc.ModelMode ? "Insulter : « Espèce de rustre mal dégrossi ! »" : "Insulter : « Espèce de cube mal équarri ! »" });
         if (p.HoldingWeapon) l.Add(new Opt { id = 8, text = "Menacer avec l'arme" });
         if (behavior == "Dormir" && state[El.Stance].v == "allonge") l.Add(new Opt { id = 9, text = "Le secouer pour le réveiller" });
         l.Add(new Opt { id = 0, text = "Au revoir." });

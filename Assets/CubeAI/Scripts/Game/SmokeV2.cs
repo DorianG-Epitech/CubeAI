@@ -149,8 +149,9 @@ public partial class Smoke
         // ------------------------------------------------ économie : acheter du pain, voler du fromage, amende
         Stand(vera.transform.position + Npc.Flat(vera.transform.forward) * 2 + Vector3.up * 0.1f, vera.Eye);
         yield return new WaitForSeconds(0.3f);
-        int m0 = P.money; P.OpenDialog(vera);
-        var buy = P.options.FirstOrDefault(o => o.text.StartsWith("Acheter Pain"));
+        int m0 = P.money; P.OpenDialog(vera); yield return null; yield return null;
+        if (!P.options.Any(o => o.text != null && o.text.ToLower().StartsWith("acheter pain"))) Debug.Log("[TEST] options Věra : " + string.Join(" | ", P.options.Select(o => o.text)) + $" (dialogue avec {(P.dialogNpc ? P.dialogNpc.displayName : "-")}, {vera.behavior})");
+        var buy = P.options.FirstOrDefault(o => o.text.ToLower().StartsWith("acheter pain"));
         if (buy.text != null) P.Choose(buy.id);
         Check("v2 : acheter du pain à la boulangère (dialogue)", buy.text != null && P.money == m0 - 3 && P.slots.Any(s => s && s.item == ItemKind.Bread), $"{m0} → {P.money} sous : {P.dialogText}");
         P.CloseDialog();
@@ -170,6 +171,7 @@ public partial class Smoke
         Calm();
 
         // ------------------------------------------------ réactions au joueur
+        foreach (var n in Npc.All) { n.lastBark = ""; }
         var sword = WorldBuilder.Item(ItemKind.Sword, P.transform.position, "Épée de test"); P.Pickup(sword);
         Force(anicka, "Rester", 30); yield return new WaitForSeconds(0.5f);
         Stand(anicka.transform.position + Npc.Flat(anicka.transform.forward) * 3 + Vector3.up * 0.1f, anicka.Eye);

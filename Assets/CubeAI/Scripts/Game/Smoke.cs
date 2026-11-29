@@ -226,6 +226,7 @@ public partial class Smoke : MonoBehaviour
         {
             Stand(hana.transform.position - hana.transform.forward * 1.3f + Vector3.up * 0.1f, hana.Eye);
             yield return null; yield return null;
+            { var lh = P.LookHit(2.5f); Debug.Log($"[TEST] attaque : joueur {P.transform.position} Hana {hana.transform.position} ({hana.behavior}) → {(lh.HasValue ? lh.Value.collider.name + " / " + (lh.Value.collider.transform.parent ? lh.Value.collider.transform.parent.name : "-") + " à " + lh.Value.distance.ToString("0.00") : "rien")}"); }
             P.Attack();
             yield return new WaitForSeconds(0.6f);
         }

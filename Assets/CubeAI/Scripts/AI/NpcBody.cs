@@ -177,7 +177,7 @@ public partial class Npc
         body.localPosition = Vector3.Lerp(body.localPosition, lp, 10 * Time.deltaTime);
         body.localRotation = Quaternion.Slerp(body.localRotation, lr, 8 * Time.deltaTime);
         body.localScale = Vector3.one;
-        av.transform.localScale = Vector3.one * bodyScale * ageScale;
+        av.transform.localScale = av.baseScale * bodyScale * ageScale;
         if (a.Contains("Carry") && pose == "debout") { av.lhW = av.rhW = 0.9f; var c0 = transform.position + U * 1.1f * ageScale + F * 0.4f; av.lhTarget = c0 - R * 0.2f; av.rhTarget = c0 + R * 0.2f; }
         // marche : vitesse d'animation calée sur la vitesse réelle (anciens plus lents)
         av.anim.speed = moving ? Mathf.Clamp(Speed() / (running ? 3.6f : 1.6f), 0.6f, 1.6f) : 1f;

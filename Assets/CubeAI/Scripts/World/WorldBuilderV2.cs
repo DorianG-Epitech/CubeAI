@@ -52,7 +52,7 @@ public partial class WorldBuilder
                 string piece = isDoor ? doorP : (i % 2 == 1 ? win : (!brick && i % 4 == 0 ? grid : wall));
                 var p = c + along * off;
                 var go = Q.Spawn(piece, root, p, 0);
-                if (go) go.transform.localRotation = Quaternion.LookRotation(-n * WallFlip, Vector3.up);
+                if (go) go.transform.localRotation = Quaternion.LookRotation(-n * WallFlip, Vector3.up) * Q.Load(piece).transform.localRotation;
             }
         }
         foreach (var sx in new[] { -1, 1 }) foreach (var sz in new[] { -1, 1 })

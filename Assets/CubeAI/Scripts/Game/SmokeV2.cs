@@ -10,6 +10,7 @@ public partial class Smoke
     IEnumerator Shot2(string name) { var d = dir; dir = System.IO.Path.Combine(d, "v2"); yield return Shot(name); dir = d; }
     bool InUnstance(Npc n, string u) => n && n.state[El.Unstance].v == u;
 
+    static string Chain(Transform t) { var s = ""; while (t) { s = $"{t.name}[{t.localScale.x:0.###}]/" + s; t = t.parent; } return s; }
     IEnumerator RunV2()
     {
         results.AppendLine("\n===== v2 : vie du village (Quaternius, personnalités, familles, réalisme) =====");
@@ -50,7 +51,7 @@ public partial class Smoke
         {
             var walls = Object.FindObjectsByType<QModel>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(q => q.name.Contains("Wall_") || q.name.Contains("Floor_")).ToList();
             Debug.Log($"[MURS] {walls.Count} pièces, actives {walls.Count(w => w.gameObject.activeInHierarchy)}, renderers {walls.Sum(w => w.GetComponentsInChildren<Renderer>(true).Length)} dont activés {walls.Sum(w => w.GetComponentsInChildren<Renderer>(true).Count(r => r.enabled))}");
-            foreach (var w in walls.Take(3)) { var rr = w.GetComponentInChildren<Renderer>(true); Debug.Log($"[MURS] {w.transform.parent.name}/{w.name} pos {w.transform.position} échelle {w.transform.lossyScale} bounds {(rr ? rr.bounds.ToString() : "-")} mat {(rr && rr.sharedMaterial ? rr.sharedMaterial.shader.name : "-")}"); }
+            foreach (var w in walls.Take(3)) { var rr = w.GetComponentInChildren<Renderer>(true); Debug.Log($"[MURS] {w.transform.parent.name}/{w.name} pos {w.transform.position} échelle {w.transform.lossyScale} bounds {(rr ? rr.bounds.ToString() : "-")} mat {(rr && rr.sharedMaterial ? rr.sharedMaterial.shader.name : "-")} type {rr?.GetType().Name} mesh {(rr && rr.GetComponent<MeshFilter>() && rr.GetComponent<MeshFilter>().sharedMesh ? rr.GetComponent<MeshFilter>().sharedMesh.vertexCount + " " + rr.GetComponent<MeshFilter>().sharedMesh.bounds : "aucun")} rrpos {rr?.transform.position} rrscale {rr?.transform.lossyScale} chain {Chain(rr ? rr.transform : null)}"); }
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 if (r.bounds.size.magnitude > 9 && !(r is ParticleSystemRenderer))
                 { var t = r.transform; var pth = t.name; for (int i = 0; i < 4 && t.parent; i++) { t = t.parent; pth = t.name + "/" + pth; } Debug.Log($"[GRAND] {pth} {r.bounds.size} @ {r.bounds.center} scale {r.transform.lossyScale}"); }

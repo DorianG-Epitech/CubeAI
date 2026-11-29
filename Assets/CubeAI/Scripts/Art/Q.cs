@@ -27,8 +27,9 @@ public static class Q
         var go = Object.Instantiate(src, parent);
         go.name = "modèle " + path;
         go.transform.localPosition = localPos;
-        go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-        go.transform.localScale = Vector3.one * scale;
+        // les FBX exportés de Blender portent souvent une racine (-90° X, ×100) : on la conserve
+        go.transform.localRotation = Quaternion.Euler(0, yaw, 0) * src.transform.localRotation;
+        go.transform.localScale = src.transform.localScale * scale;
         foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         go.AddComponent<QModel>();
         Fix(go);
@@ -89,7 +90,7 @@ public static class Q
         var holder = new GameObject("ajusté " + path).transform;
         holder.SetParent(parent, false);
         go.transform.SetParent(holder, false);
-        go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+        go.transform.localRotation = Quaternion.Euler(0, yaw, 0) * Load(path).transform.localRotation;
         var b = LocalBounds(go, holder);
         if (alignLongest)
         {

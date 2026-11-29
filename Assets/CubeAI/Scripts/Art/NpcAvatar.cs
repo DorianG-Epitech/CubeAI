@@ -9,6 +9,7 @@ public class NpcAvatar : MonoBehaviour
     public Transform handL, handR, hips, head, chest;
     public Transform anchorL, anchorR, beltAnchor;
     public string current = "";
+    public Vector3 baseScale = Vector3.one; // échelle propre de la racine FBX
     bool repeat;
 
     // IK (regard + mains) : pilotées chaque image par Npc
@@ -21,6 +22,7 @@ public class NpcAvatar : MonoBehaviour
         var go = Q.Spawn(modelPath, parent, Vector3.zero, 0, scale);
         if (!go) return null;
         var av = go.AddComponent<NpcAvatar>();
+        av.baseScale = go.transform.localScale / Mathf.Max(0.0001f, scale);
         av.anim = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
         av.anim.runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Q/Ctrl/Humanoid");
         av.anim.applyRootMotion = false;

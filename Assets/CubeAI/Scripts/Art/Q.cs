@@ -118,6 +118,13 @@ public static class Q
         var sc = Vector3.Scale(b.center, s);
         var bottomY = (b.center.y - b.extents.y) * s.y;
         holder.localPosition = new Vector3(boxCenter.x - sc.x, bottom ? boxCenter.y - boxSize.y / 2 - bottomY : boxCenter.y - sc.y, boxCenter.z - sc.z);
+        if (Debug.isDebugBuild || Smoke.Active)
+        {
+            var wb = new Bounds(); bool f = true;
+            foreach (var r in holder.GetComponentsInChildren<Renderer>()) { if (f) { wb = r.bounds; f = false; } else wb.Encapsulate(r.bounds); }
+            float want = Vector3.Scale(boxSize, parent.lossyScale).magnitude;
+            if (!f && wb.size.magnitude > want * 2.2f + 0.3f) Debug.LogWarning($"[CubeAI] Fit trop grand : {path} sous {parent.name} : {wb.size} au lieu de {Vector3.Scale(boxSize, parent.lossyScale)} (b={b.size}, s={s})");
+        }
         return holder.gameObject;
     }
 

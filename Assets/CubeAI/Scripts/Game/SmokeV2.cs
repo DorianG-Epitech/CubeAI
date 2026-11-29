@@ -46,6 +46,21 @@ public partial class Smoke
         yield return Shot2("v2_01_village_quaternius");
         Cam(new Vector3(16, 46, -40), new Vector3(-2, 0, 4));
         yield return Shot2("v2_02_village_est");
+        if (Arg("-quick") != null)
+        {
+            var walls = Object.FindObjectsByType<QModel>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(q => q.name.Contains("Wall_") || q.name.Contains("Floor_")).ToList();
+            Debug.Log($"[MURS] {walls.Count} pièces, actives {walls.Count(w => w.gameObject.activeInHierarchy)}, renderers {walls.Sum(w => w.GetComponentsInChildren<Renderer>(true).Length)} dont activés {walls.Sum(w => w.GetComponentsInChildren<Renderer>(true).Count(r => r.enabled))}");
+            foreach (var w in walls.Take(3)) { var rr = w.GetComponentInChildren<Renderer>(true); Debug.Log($"[MURS] {w.transform.parent.name}/{w.name} pos {w.transform.position} échelle {w.transform.lossyScale} bounds {(rr ? rr.bounds.ToString() : "-")} mat {(rr && rr.sharedMaterial ? rr.sharedMaterial.shader.name : "-")}"); }
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                if (r.bounds.size.magnitude > 9 && !(r is ParticleSystemRenderer))
+                { var t = r.transform; var pth = t.name; for (int i = 0; i < 4 && t.parent; i++) { t = t.parent; pth = t.name + "/" + pth; } Debug.Log($"[GRAND] {pth} {r.bounds.size} @ {r.bounds.center} scale {r.transform.lossyScale}"); }
+            WorldBuilder.SetRoofs(false); Cam(new Vector3(-31.5f, 7.5f, 8), new Vector3(-38, 0.5f, 8)); yield return Shot2("q_eglise");
+            Cam(new Vector3(11.5f, 6.5f, 4.2f), new Vector3(14.5f, 0.6f, 8.6f)); yield return Shot2("q_maisonA");
+            Cam(new Vector3(-9.5f, 7, 2.5f), new Vector3(-15, 0.5f, 11)); yield return Shot2("q_taverne");
+            WorldBuilder.SetRoofs(true); Cam(new Vector3(0, 3, -14), new Vector3(0, 1.5f, 0)); yield return Shot2("q_place");
+            Cam(new Vector3(30, 4, -14), new Vector3(42, 0.5f, -5)); yield return Shot2("q_enclos");
+            yield break;
+        }
 
         // ------------------------------------------------ postures et actions de travail
         var tests = new (Npc n, string b, string u, string stance)[]

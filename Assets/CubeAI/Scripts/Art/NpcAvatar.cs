@@ -37,7 +37,17 @@ public class NpcAvatar : MonoBehaviour
         av.beltAnchor.SetParent(av.hips ? av.hips : go.transform, false);
         av.beltAnchor.position = go.transform.position + go.transform.up * 0.95f * scale + go.transform.right * 0.2f * scale - go.transform.forward * 0.05f * scale;
         av.beltAnchor.rotation = Quaternion.LookRotation(-go.transform.up, go.transform.forward);
+        Unscale(av.beltAnchor);
         return av;
+    }
+
+    /// Les os du rig Quaternius portent une échelle ×100 (FBX en cm) : la prise est ramenée à l'échelle 1 (mètres)
+    /// pour que les objets tenus gardent leur taille réelle.
+    static void Unscale(Transform g)
+    {
+        var p = g.parent ? g.parent.lossyScale : Vector3.one;
+        float k = (Mathf.Abs(p.x) + Mathf.Abs(p.y) + Mathf.Abs(p.z)) / 3f;
+        if (k > 0.0001f) g.localScale = Vector3.one / k;
     }
 
     /// Point de prise : z = direction du pouce (lame qui sort du poing), y = direction des doigts.
@@ -53,6 +63,7 @@ public class NpcAvatar : MonoBehaviour
         if (t.sqrMagnitude < 0.01f) t = hand.forward;
         g.position = hand.position + fingers * 0.85f;
         g.rotation = Quaternion.LookRotation(t, fingers.normalized);
+        Unscale(g);
         return g;
     }
 

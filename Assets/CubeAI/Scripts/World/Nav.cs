@@ -13,7 +13,8 @@ public static class Nav
     public static void Build()
     {
         walk = new bool[W * H]; height = new float[W * H];
-        int n = 0;
+        int n = 0; Physics.SyncTransforms();
+        var why = new Dictionary<string, int>(); int miss = 0;
         for (int z = 0; z < H; z++)
             for (int x = 0; x < W; x++)
             {
@@ -25,10 +26,18 @@ public static class Nav
                     bool ground = hit.collider.gameObject.layer == Layers.Ground;
                     walk[i] = ground && !Physics.CheckBox(new Vector3(c.x, hit.point.y + 1.0f, c.z), new Vector3(0.24f, 0.75f, 0.24f), Quaternion.identity, Layers.ObstacleMask);
                     if (walk[i]) n++;
+                    else if ((x + z) % 7 == 0)
+                    {
+                        string k = ground ? "boîte: " + (Physics.OverlapBox(new Vector3(c.x, hit.point.y + 1.0f, c.z), new Vector3(0.24f, 0.75f, 0.24f), Quaternion.identity, Layers.ObstacleMask) is var cs && cs.Length > 0 ? Path(cs[0].transform) : "?") : "rayon: " + Path(hit.collider.transform);
+                        why.TryGetValue(k, out var q); why[k] = q + 1;
+                    }
                 }
+                else miss++;
             }
         Ready = true;
-        Debug.Log($"[CubeAI] grille de navigation : {n} cellules praticables / {W * H}");
+        Debug.Log($"[CubeAI] grille de navigation : {n} cellules praticables / {W * H} (rayons sans sol : {miss})");
+        var top = new List<KeyValuePair<string, int>>(why); top.Sort((a, b) => b.Value.CompareTo(a.Value));
+        for (int t = 0; t < Mathf.Min(12, top.Count); t++) Debug.Log($"[CubeAI] nav bloquée par {top[t].Key} ×{top[t].Value}");
     }
 
     public static Vector3 CellCenter(int x, int z) => Origin + new Vector3((x + 0.5f) * Cell, 0, (z + 0.5f) * Cell);
@@ -123,4 +132,5 @@ public static class Nav
         }
         return true;
     }
+    static string Path(Transform t) { var s = t.name; for (int i = 0; i < 3 && t.parent; i++) { t = t.parent; s = t.name + "/" + s; } return s; }
 }

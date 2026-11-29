@@ -47,6 +47,8 @@ public partial class Smoke
         yield return Shot2("v2_01_village_quaternius");
         Cam(new Vector3(16, 46, -40), new Vector3(-2, 0, 4));
         yield return Shot2("v2_02_village_est");
+        Cam(new Vector3(0, 2.6f, -12), new Vector3(0, 1.4f, 2)); yield return new WaitForSeconds(0.3f); yield return Shot2("v2_03_place_personnages");
+        Cam(new Vector3(31, 3.5f, -13), new Vector3(42, 0.5f, -5)); yield return new WaitForSeconds(0.3f); yield return Shot2("v2_04_enclos_animaux");
         if (Arg("-quick") != null)
         {
             var walls = Object.FindObjectsByType<QModel>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(q => q.name.Contains("Wall_") || q.name.Contains("Floor_")).ToList();
@@ -172,11 +174,12 @@ public partial class Smoke
 
         // ------------------------------------------------ réactions au joueur
         foreach (var n in Npc.All) { n.lastBark = ""; }
-        var sword = WorldBuilder.Item(ItemKind.Sword, P.transform.position, "Épée de test"); P.Pickup(sword);
+        var sword = WorldBuilder.Item(ItemKind.Sword, P.transform.position, "Épée de test"); P.Pickup(sword); P.Select(System.Array.IndexOf(P.slots, sword));
         Force(anicka, "Rester", 30); yield return new WaitForSeconds(0.5f);
         Stand(anicka.transform.position + Npc.Flat(anicka.transform.forward) * 3 + Vector3.up * 0.1f, anicka.Eye);
         yield return Until(() => anicka.lastBark.Contains("arme"), 15);
         Check("v2 : réaction à une arme dégainée (enfant effrayé)", anicka.lastBark.Contains("arme"), anicka.lastBark);
+        yield return Shot2("v2_32_reaction_arme");
         P.ForceRelease(sword); sword.gameObject.SetActive(false); ClearForced();
 
         // ------------------------------------------------ santé : malade → guérisseuse

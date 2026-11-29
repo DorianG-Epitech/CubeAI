@@ -25,7 +25,7 @@ et un **emploi du temps**. Tout reste piloté par le même GOAP + MBT + recherch
 | ![MBT + collecteur](docs/screenshots/10_jan_mange_cuillere_mbt.png) | ![Slide 38](docs/screenshots/17_slide38_hana_plan.png) |
 | ![KCD1 vs KCD2](docs/screenshots/16_kcd1_nettoyage_vs_kcd2_combat.png) | ![Nuit, torche](docs/screenshots/18_nuit_torche_garde.png) |
 
-Résultat du dernier test automatique : **61 PASS / 0 FAIL** ([`docs/smoke_results.txt`](docs/smoke_results.txt)).
+Résultat du dernier test automatique : **105 PASS / 0 FAIL** (61 de la v0.1 + 44 de la v0.2) ([`docs/smoke_results.txt`](docs/smoke_results.txt)).
 
 ## Lancer
 

@@ -1,4 +1,4 @@
-# CubeAI – GOAP + MBT façon Kingdom Come: Deliverance II, avec des cubes
+# CubeAI – GOAP + MBT façon Kingdom Come: Deliverance II
 
 Projet Unity autonome qui implémente le système d'IA présenté par Warhorse Studios
 (« GOAP et Modular Behavior Trees dans KCD2 ») dans un petit village médiéval peuplé de
@@ -6,6 +6,17 @@ PNJ-cubes (avec des yeux), et un **contrôleur joueur à la première personne**
 parler, ramasser, porter, lancer, donner des objets et attaquer.
 
 > Statut de chaque concept de la présentation : voir [`docs/spec_checklist.md`](docs/spec_checklist.md).
+
+**v0.2 – « la vie du village »** : les cubes deviennent des **personnages Quaternius animés** (touche **K**
+pour revenir aux cubes), le village est reconstruit avec le *Medieval Village MegaKit*, et chaque PNJ a une
+**personnalité OCEAN / MBTI**, une **famille**, des **besoins**, des **émotions**, des **relations**, un **métier**
+et un **emploi du temps**. Tout reste piloté par le même GOAP + MBT + recherche d'état.
+
+| | |
+|---|---|
+| ![Village](docs/screenshots/v2/v2_01_village_quaternius.png) | ![Fiche PNJ](docs/screenshots/v2/v2_28_fiche_pnj.png) |
+| ![Messe](docs/screenshots/v2/v2_23_messe.png) | ![Repas en famille](docs/screenshots/v2/v2_22_repas_famille.png) |
+| ![Lavoir](docs/screenshots/v2/v2_13_lavoir.png) | ![Taverne](docs/screenshots/v2/v2_30_soiree_taverne.png) |
 
 ## Aperçu
 
@@ -55,6 +66,10 @@ Résultat du dernier test automatique : **61 PASS / 0 FAIL** ([`docs/smoke_resul
 | F2 / F3 / F4 | Cônes de perception / chemins / étiquettes |
 | F6 | Page suivante du panneau (état & plan / MBT & collecteur / GOAP, utilité, perception, mémoire) |
 | V | Sélectionner le PNJ visé · `[` `]` PNJ précédent / suivant |
+| I | **Fiche du PNJ** (personnalité OCEAN/MBTI, besoins, émotions, famille, relations, souvenirs, plan) |
+| K | Personnages Quaternius ↔ cubes |
+| F7 | Toits visibles / masqués (voir l'intérieur des maisons) |
+| J | Tenue paysanne / noble (les PNJ réagissent) |
 
 ## Correspondance systèmes ↔ slides
 
@@ -72,6 +87,55 @@ Résultat du dernier test automatique : **61 PASS / 0 FAIL** ([`docs/smoke_resul
 | Perception, mémoire, réactions au joueur, automate de combat, dialogue | `Scripts/AI/NpcBrain.cs`, `NpcDialogue.cs` | 33 + gameplay |
 | Joueur FPS | `Scripts/Player/PlayerCtl.cs`, `UI/Hud.cs` | – |
 
+## v0.2 : la vie du village
+
+### Personnages, animaux et décor (Quaternius, CC0)
+- 25 villageois humanoïdes (*Ultimate Modular Men / Women*, rig Humanoid) animés par la
+  *Universal Animation Library* : marche, course, assis, couché, agenouillé, prière, travail, danse, combat…
+  Les objets tenus sont de vrais modèles (hache, balai, seau, louche, livre, chope, épée…) accrochés aux mains (IK).
+- Les enfants sont plus petits (taille selon l'âge) ; tout le monde vieillit (1 an tous les 12 jours).
+- Animaux : 2 vaches, cochon, 2 moutons, âne, chien (Brok suit son maître), chevaux montables, poules.
+  Ils broutent dans l'enclos et fuient si vous courez arme à la main.
+- Village reconstruit : murs modulaires avec portes et fenêtres, toits en tuiles, cheminées, planchers,
+  église (bancs, autel, lutrin), cimetière, cabane de la guérisseuse, four à pain, lavoir et étang de pêche,
+  champs (cultures selon la saison), enclos, forêts, buissons, fleurs, rochers.
+
+### Personnalité (comme les Gloubs)
+- Chaque PNJ a 5 traits **OCEAN** ; le type **MBTI** en est dérivé (ex. `ENFJ-T`, « le protagoniste »).
+- Traits dérivés : courage, agressivité, commérage, ardeur au travail, piété, sociabilité, curiosité.
+- Ils modifient les coûts et les choix (travail, prière, taverne, bavardage), le **ton** des répliques,
+  les réactions (peur ou colère face à une arme), la propension à dénoncer un voleur, etc.
+
+### Familles et société
+- 7 familles avec foyer, table familiale et chaises : conjoints, enfants, grands-parents, frères et sœurs.
+- Relations PNJ ↔ PNJ (amitié, romance, rancune, liens de parenté) qui évoluent en discutant.
+- **Conversations PNJ ↔ PNJ** à tour de rôle, **rumeurs** qui se propagent (vos actes aussi) → **réputation**.
+- Souvenirs datés, deuil, **héritage** au conjoint ou aux enfants, tombe au cimetière, veuvage,
+  grossesse et naissance (berceau, personnalité mélangée des parents).
+
+### Besoins, émotions, santé
+- Faim (GOAP), soif, fatigue, saleté, solitude, ennui → boire au puits, se laver, dormir, bavarder, taverne…
+- Joie, tristesse, colère, peur → humeur affichée dans la fiche et dans le dialogue.
+- Maladies contagieuses soignées (payant) par la guérisseuse, blessures, ivresse, vêtements trempés.
+
+### Emplois du temps, économie, loi
+- Métiers : curé, guérisseuse, marchand, boulangère, bûcheron, serveuse, mère au foyer, mendiant, enfants…
+  Salaire à 18h, repas en famille, messe le dimanche, soirée à la taverne (danse, dés, toasts), coucher des enfants.
+- Le joueur a une bourse : acheter (pain, bière, saucisse, remède, articles de l'étal), donner l'aumône.
+- **Vol** : un témoin = amende, colère, rumeur ; le garde vient vous arrêter (payer, négocier ou refuser).
+  Entrer chez quelqu'un la nuit est aussi remarqué.
+
+### Monde
+- Calendrier (jours, dimanche, 4 saisons de 3 jours), température, météo (soleil, nuages, pluie, orage,
+  brouillard, neige) : les PNJ s'abritent sous la pluie, se chauffent quand il fait froid.
+
+### Nouvelles postures et actions
+- Postures : debout, assis, couché, **agenouillé**, **adossé** (+ accroupi du joueur).
+- 42 unstances (9 en v0.1) → 256 actions générées : prier à l'autel / sur un banc, prêcher, pêcher, fendre du bois,
+  laver le linge, coudre, pétrir, cuire le pain, traire, balayer, essuyer les tables, servir, mendier, jouer aux osselets,
+  s'asseoir par terre, s'adosser, lire, s'entraîner au mannequin, préparer un remède, vendre à l'étal, danser,
+  jouer aux dés, trinquer, se laver, boire au puits, se recueillir sur une tombe, pleurer…
+
 ## Le village
 
 Taverne (Marta l'aubergiste, tables avec bol/cuillère/fourchette, comptoir, tonneau, fourneau),
@@ -84,12 +148,19 @@ Les bancs « KCD1 » et « KCD2 » sur la place comparent les deux approches.
 
 - Testé automatiquement sous Linux (Xvfb) ; le build Windows n'a pas été lancé sur un vrai PC.
 - Navigation : grille A* maison (0,5 m) plutôt que NavMesh.
-- Animations procédurales simples (cubes).
-- ~100 actions (48 XML + 52 générées) au lieu de 171 ; 9 unstances au lieu de 616.
+- Mode cubes : animations procédurales simples.
+- 42 unstances au lieu de 616 (mais 256 actions générées + 48 XML).
+- Pas de modèle de poule chez Quaternius (les poules restent des cubes) ; cochon et moutons n'ont qu'une animation d'attente.
+- Les mains du joueur restent procédurales ; certaines tenues Quaternius font un peu modernes.
 - L'heuristique de l'A* n'est pas strictement admissible avec les actions multi-éléments
   (comme le note la présentation, la recherche reste petite en pratique).
 
 ## Crédits
+
+**Assets 3D : [Quaternius](https://quaternius.com) – licence CC0** (domaine public) : Ultimate Modular Men & Women,
+Universal Animation Library, Farm Animals / Ultimate Animated Animals, Medieval Village MegaKit,
+Fantasy Props / Furniture, Ultimate Food, Medieval Weapons, Crops, Stylized Nature MegaKit.
+Seuls les fichiers utilisés sont importés (`Assets/CubeAI/Resources/Q`, voir `Q/License`).
 
 Concepts : présentation de Warhorse Studios sur l'IA de *Kingdom Come: Deliverance II*
 (GOAP + Modular Behavior Trees). Implémentation : projet de démonstration indépendant.

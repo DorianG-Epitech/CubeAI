@@ -40,7 +40,7 @@ public partial class Npc
     void UpdateBrain()
     {
         if (Time.time < pausedUntil) return;
-        hunger = Mathf.Min(100, hunger + hungerRate * DayNight.GameMinutesThisFrame);
+        hunger = Mathf.Min(100, hunger + hungerRate * (Life.Enabled ? 0.28f : 1f) * DayNight.GameMinutesThisFrame); // vie v2 : faim toutes les ~5 h de jeu
         UpdateLife();
         goapWorld.hungry = hunger >= 50;
         if (Time.time >= nextPercept) { nextPercept = Time.time + 0.25f; Perceive(); }

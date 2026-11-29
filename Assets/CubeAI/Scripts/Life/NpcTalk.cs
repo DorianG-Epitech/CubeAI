@@ -128,15 +128,17 @@ public partial class Npc
         return false;
     }
 
+    float nextWeaponBark;
     /// Réactions à l'apparence et aux actes du joueur (barks).
     void ReactToPlayer(PlayerCtl p, float dist)
     {
         if (!Life.Enabled || role == Role.Bandit || behavior == "Dormir" || threat != null || talkingTo) return;
-        if (dist < 6 && p.HoldingWeapon && Random.value < 0.25f)
+        if (dist < 6 && p.HoldingWeapon && (Time.time > nextWeaponBark) && Random.value < 0.25f)
         {
-            if (Child) { Bark("Maman ! Il a une arme !"); fear = Mathf.Min(1, fear + 0.3f); }
-            else if (pers.Bravery < 0.35f) { Bark("Ne... ne me fais pas de mal !"); fear = Mathf.Min(1, fear + 0.2f); }
-            else Bark(pers.A < 0.4f ? "Range ta lame avant que je te la fasse avaler." : "Range ton arme, l'ami. Ici on est entre gens paisibles.");
+            nextWeaponBark = Time.time + 20;
+            if (Child) { Bark("Maman ! Il a une arme !", 3, true); fear = Mathf.Min(1, fear + 0.3f); }
+            else if (pers.Bravery < 0.35f) { Bark("Ne... ne me fais pas de mal ! Range cette arme !", 3, true); fear = Mathf.Min(1, fear + 0.2f); }
+            else Bark(pers.A < 0.4f ? "Range ton arme avant que je te la fasse avaler." : "Range ton arme, l'ami. Ici on est entre gens paisibles.", 3, true);
         }
         else if (dist < 4 && p.crouching && Random.value < 0.2f) Bark(pers.O > 0.6f ? "Tu joues à cache-cache ?" : "Pourquoi tu rôdes comme ça, toi ?");
         else if (dist < 6 && p.health < 50 && Random.value < 0.2f) Bark(pers.A > 0.5f ? "Tu saignes ! Va voir Dorota la guérisseuse." : "T'as une sale tête.");

@@ -43,3 +43,25 @@ Les numéros de slides renvoient au PDF de la présentation. « Test » = ligne 
 | Inventaire / barre rapide 6 emplacements | ✅ |
 | Invites d'interaction | ✅ |
 | Réactions des PNJ : fuite, riposte, appel à l'aide, mémoire de l'agression, relation | ✅ (testé) |
+
+## v0.2 – vie du village (hors présentation, demandée en plus)
+
+| Fonction | Statut | Test automatique (`smoke`, section v2) |
+|---|---|---|
+| Personnages humanoïdes Quaternius animés (UAL), objets tenus en IK, bascule cubes (K) | ✅ | avatars ≥ 25, bascule K, captures v2_10…21 |
+| Animaux (vaches, cochon, moutons, âne, chien, chevaux, poules) | ✅ | ≥ 10 animaux, 2 chevaux montables |
+| Village Medieval MegaKit : murs, toits, intérieurs, église, cimetière, champs, enclos, nature | ✅ | captures v2_01, v2_02 |
+| Personnalité OCEAN → MBTI, traits dérivés, effet sur coûts / ton / réactions | ✅ | MBTI dérivé, 16 types présents |
+| Familles, arbre généalogique, foyers, repas en famille | ✅ | familles ≥ 6, arbre Dvořák, repas |
+| Relations, conversations PNJ ↔ PNJ, rumeurs, réputation | ✅ | rumeur créée + propagée, dialogue alterné |
+| Besoins (soif, fatigue, saleté, solitude, ennui), émotions, humeur | ✅ | soif → Boire |
+| Santé : maladie, contagion, guérisseuse payante | ✅ | malade soigné, 4 sous payés |
+| Emplois du temps par métier, messe du dimanche, soirée taverne, coucher des enfants | ✅ | 10h, messe, 20h |
+| Économie : bourse, achat, salaires, étal | ✅ | achat du pain |
+| Vol, témoins, amende, arrestation par le garde | ✅ | vol du fromage → garde → amende payée |
+| Réactions à l'apparence / aux actes du joueur (arme, tenue, accroupi, blessé, torche) | ✅ | arme dégainée devant un enfant |
+| Mort : deuil, héritage, tombe ; résurrection depuis le menu | ✅ | Šimon → Kateřina |
+| Météo, saisons, température, abris | ✅ | pluie → s'abriter, captures pluie / neige |
+| Vieillissement, grossesse et naissance | ✅ | (non testé automatiquement : prend plusieurs jours de jeu) |
+| 42 unstances / 5 postures (agenouillé, adossé…) | ✅ | 16 postures/actions forcées et vérifiées |
+| Fiche PNJ en français (I) | ✅ | capture v2_28 |

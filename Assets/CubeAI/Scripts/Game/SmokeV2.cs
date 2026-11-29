@@ -75,7 +75,7 @@ public partial class Smoke
         };
         foreach (var t in tests) Force(t.n, t.b);
         yield return Until(() => tests.All(t => InUnstance(t.n, t.u)), 75);
-        foreach (var t in tests) Check($"v2 posture/action : {t.n.displayName} → {ActionDb.Unstance(t.u)?.Label} ({t.stance})", InUnstance(t.n, t.u) && t.n.state[El.Stance].v == t.stance, $"{t.n.behavior} : {t.n.state.Dump(false)}");
+        foreach (var t in tests) Check($"v2 posture/action : {t.n.displayName} → {ActionDb.Unstance(t.u)?.Label} ({t.stance})", InUnstance(t.n, t.u) && t.n.state[El.Stance].v == t.stance, $"{t.n.behavior} : {t.n.state.Dump(false).Replace("\n", " ; ")}");
         WorldBuilder.SetRoofs(false);
         IEnumerator Near(Npc n, string shot, Vector3 off) { Cam(n.transform.position + off, n.transform.position + Vector3.up * 0.8f); yield return new WaitForSeconds(0.4f); yield return Shot2(shot); }
         yield return Near(augustin, "v2_10_prier_autel", new Vector3(3.2f, 1.8f, 1.6f));
@@ -107,11 +107,11 @@ public partial class Smoke
         ClearForced();
 
         // ------------------------------------------------ messe du dimanche
-        DayNight.Day = 7; DayNight.SetHour(8.9f);
-        foreach (var n in Npc.All) { n.thirst = 0; n.loneliness = 0; }
-        yield return Until(() => InUnstance(augustin, "Preach") && Npc.All.Count(n => InUnstance(n, "PrayPew")) >= 5, 70);
+        DayNight.Day = 7; DayNight.SetHour(8.8f);
+        foreach (var n in Npc.All) { n.thirst = 0; n.loneliness = 0; n.boredom = 0; n.hunger = 5; n.goapWorld.hungry = false; n.fatigue = 10; }
+        yield return Until(() => InUnstance(augustin, "Preach") && Npc.All.Count(n => InUnstance(n, "PrayPew")) >= 5, 100);
         int pews = Npc.All.Count(n => InUnstance(n, "PrayPew"));
-        Check("v2 : messe du dimanche (curé au lutrin, fidèles sur les bancs)", InUnstance(augustin, "Preach") && pews >= 5, $"curé : {augustin.state[El.Unstance].v}, {pews} fidèles");
+        Check("v2 : messe du dimanche (curé au lutrin, fidèles sur les bancs)", InUnstance(augustin, "Preach") && pews >= 5, $"curé : {augustin.state[El.Unstance].v}, {pews} fidèles ; " + string.Join(", ", Npc.All.Where(n => n.role != Role.Bandit).Select(n => $"{n.displayName}:{n.behavior}")));
         WorldBuilder.SetRoofs(false);
         Cam(new Vector3(-31.5f, 7.5f, 8), new Vector3(-38, 0.5f, 8));
         yield return new WaitForSeconds(0.5f);

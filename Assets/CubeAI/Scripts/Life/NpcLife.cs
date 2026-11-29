@@ -149,9 +149,9 @@ public partial class Npc
     }
 
     /// Phrase d'ambiance (bark) avec délai, sans écraser une phrase en cours.
-    public void Bark(string s, float dur = 3f)
+    public void Bark(string s, float dur = 3f, bool urgent = false)
     {
-        if (Time.time < nextBark || Speech != null || talkingTo) return;
+        if (talkingTo || (!urgent && (Time.time < nextBark || Speech != null))) return;
         nextBark = Time.time + 6 + Random.value * 6;
         lastBark = s; Say(s, dur);
     }

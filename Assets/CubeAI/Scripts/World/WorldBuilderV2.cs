@@ -224,7 +224,7 @@ public partial class WorldBuilder
         {
             var p = a + d * ((i + 0.5f) / n);
             var g = Q.Spawn("Village/FBX/Prop_WoodenFence_Single", null, p, 0);
-            if (g) g.transform.rotation = Quaternion.LookRotation(Vector3.Cross(d.normalized, Vector3.up));
+            if (g) g.transform.rotation = Quaternion.LookRotation(Vector3.Cross(d.normalized, Vector3.up)) * Q.Load("Village/FBX/Prop_WoodenFence_Single").transform.localRotation;
         }
     }
     GameObject DecoM(string path, Vector3 pos, float yaw = 0, float scale = 1)
@@ -453,8 +453,11 @@ public partial class WorldBuilder
                 bool ok = true;
                 foreach (var b in Homes.Values) if (new Rect(b.min.x - 0.6f, b.min.z - 0.6f, b.size.x + 1.2f, b.size.z + 1.2f).Contains(new Vector2(p.x, p.z))) { ok = false; break; }
                 if (!ok || (p.x > 35 && p.x < 48 && p.z > 6 && p.z < 22) || (p.x > 35 && p.x < 49 && p.z > -31 && p.z < -21)) continue;
+                bool inZone = false; foreach (var z in NoTrees) if (z.Contains(new Vector2(p.x, p.z)) && z.width < 30) { inZone = true; break; }
                 int k = (int)R(0, small.Length - 0.01f);
-                DecoM(small[k], p, R(0, 360), k >= 8 ? R(0.3f, 0.6f) : R(0.7f, 1.3f));
+                if (inZone && k != 2 && k != 4 && k != 5) continue; // dans les cours et enclos : seulement herbes et fleurs
+                float sc = small[k].Contains("Fern") ? R(0.18f, 0.3f) : small[k].Contains("Plant_1") ? R(0.35f, 0.6f) : k >= 8 ? R(0.3f, 0.6f) : R(0.7f, 1.3f);
+                DecoM(small[k], p, R(0, 360), sc);
                 sp++;
             }
             DecoM("Nature/FBX/DeadTree_1", new Vector3(-38, 0, -16), 30, 1);

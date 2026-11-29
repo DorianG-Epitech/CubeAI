@@ -51,6 +51,17 @@ public static class Q
                     nm = new Material(m);
                     if (nm.HasProperty("_Metallic")) nm.SetFloat("_Metallic", 0);
                     if (nm.HasProperty("_Glossiness")) nm.SetFloat("_Glossiness", m.name.Contains("Glass") ? 0.7f : 0.12f);
+                    // matériaux sans texture importés en blanc (couleurs Blender perdues) : teintes de repli
+                    if (!nm.mainTexture)
+                    {
+                        var tx = Resources.Load<Texture2D>("Q/Nature/Textures/" + m.name + "_C") ?? Resources.Load<Texture2D>("Q/Nature/Textures/" + m.name);
+                        if (tx) nm.mainTexture = tx;
+                    }
+                    if (!nm.mainTexture && nm.color.r > 0.9f && nm.color.g > 0.9f && nm.color.b > 0.9f)
+                    {
+                        if (m.name.Contains("Leaves") || m.name.Contains("Leaf")) nm.color = m.name.Contains("Birch") ? new Color(0.55f, 0.72f, 0.3f) : new Color(0.32f, 0.58f, 0.24f);
+                        else if (m.name.Contains("Bark")) nm.color = new Color(0.42f, 0.3f, 0.2f);
+                    }
                     matCache[m.name + m.GetInstanceID()] = nm;
                 }
                 ms[i] = nm;

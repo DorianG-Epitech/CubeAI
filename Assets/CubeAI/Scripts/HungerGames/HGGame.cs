@@ -152,6 +152,7 @@ public class HGGame : MonoBehaviour
             go.transform.rotation = Quaternion.LookRotation(-pos);
             var t = go.AddComponent<HGTribute>();
             t.Init(this, i, rng);
+            for (int k = 0; k < 50 && tributes.Any(o => o.tName.Split(' ')[0] == t.tName.Split(' ')[0]); k++) t.tName = HGNames.First[rng.Next(HGNames.First.Length)] + " " + HGNames.Last[rng.Next(HGNames.Last.Length)];
             t.spawnPos = pos;
             t.BuildBody(models.Count > 0 ? models[i % models.Count] : "");
             go.name = $"{t.tName} (D{t.district})";
@@ -435,6 +436,7 @@ public class HGGame : MonoBehaviour
             var r = new Rect(sp.x - w / 2, Screen.height - sp.y - h, w, h);
             int tries = 0; while (tries < 4 && placed.Any(p => p.r.Overlaps(r))) { var o = placed.First(p => p.r.Overlaps(r)); r.y = o.r.y - h - 2; tries++; }
             if (placed.Any(p => p.r.Overlaps(r))) continue;
+            if (r.Overlaps(new Rect(0, 0, 400, 140)) || r.Overlaps(new Rect(Screen.width - 480, 0, 480, 320)) || (follow && showInspector && r.Overlaps(new Rect(0, 130, 400, 560)))) continue; // pas par-dessus le HUD
             placed.Add((t, r, s, alpha, sp.x));
         }
         for (int i = placed.Count - 1; i >= 0; i--)

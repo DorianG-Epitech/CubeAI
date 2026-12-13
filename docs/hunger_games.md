@@ -70,11 +70,11 @@ Près d'un combat (< 15 m, < 2,5 s), seuls les buts de combat / fuite / secours 
 | Piller la Corne d'abondance | — ; pas WellArmed | +Armed + WellArmed + HasFood + HasKit | Corne ouverte · trajet + 2 + 5(1−courage) − 2·mêlée + 2,5·ennemis proches(1−mêlée) |
 | Fouiller une caisse | — ; pas HasKit | +HasKit + HasFood | caisse dans la zone · trajet + 2 + (1−survie) |
 | Fouiller un cadavre | — ; pas HasKit | +HasKit + HasFood + HasWater | cadavre non fouillé à < 30 m · trajet + 1,5 + 3·agréabilité |
-| Ramasser du bois | — ; pas HasWood | +HasWood | arbre/tronc · trajet + 1,5 |
-| Ramasser des pierres | — ; pas HasStone | +HasStone | rocher/galets · trajet + 1,5 |
-| Tailler une lance | HasWood + HasStone ; pas WellArmed | +Armed + WellArmed ; −HasWood + HasStone | bois + pierres · 2,5 + 4(1−artisanat) + 3 si ennemi proche |
+| Ramasser du bois | — ; pas HasWood | +HasWood | arbre/tronc · trajet + 0,8 |
+| Ramasser des pierres | — ; pas HasStone | +HasStone | rocher/galets · trajet + 0,8 |
+| Tailler une lance | HasWood + HasStone ; pas WellArmed | +Armed + WellArmed ; −HasWood + HasStone | bois + pierres · 1,2 + 2,5(1−artisanat) + 3 si ennemi proche |
 | Fabriquer un arc | HasWood + HasKit ; pas HasBow | +Armed + WellArmed + HasBow ; −HasWood + HasKit | bois + kit (corde) · 3 + 4(1−artisanat) + 4(1−tir) |
-| Cueillir des baies | — ; pas HasFood | +HasFood | trajet + 1,5 + 3(1−survie) |
+| Cueillir des baies | — ; pas HasFood | +HasFood | trajet + 1 + 2(1−survie) |
 | Remplir sa gourde | — ; pas HasWater | +HasWater | point d'eau · trajet + 1,5 (+1,5 désert/volcan) + 2(1−survie) |
 | Voler des provisions | — ; pas HasFood | +HasFood + HasWater | ennemi occupé avec des vivres à < 25 m · trajet + 3 + 5(1−discrétion) + 4·agréabilité + 2·névrosisme |
 | Manger | HasFood | +Fed ; −HasFood | nourriture · 1 (+3 si ennemi proche) |
@@ -82,22 +82,22 @@ Près d'un combat (< 15 m, < 2,5 s), seuls les buts de combat / fuite / secours 
 | Se soigner | HasKit | +Healthy ; −HasKit | kit · 2 − survie (+2 si ennemi proche) |
 | Panser ses plaies | AtCover | +Healthy | à l'abri · 6 + 4(1−survie) |
 | Gagner un abri | — ; pas AtCover | +AtCover | abri libre atteignable dans la zone · trajet + 0,5 + 2(1−dissimulation) |
-| Se cacher | AtCover ; pas Hidden | +Hidden | à l'abri · 0,8 + 2,5(1−discrétion)(1−dissimulation) |
-| Semer son poursuivant | Hidden | +Safe | caché · 1 + 2(1−discrétion) |
+| Se cacher | AtCover ; pas Hidden | +Hidden | à l'abri · 0,5 + 1,5(1−discrétion)(1−dissimulation) |
+| Semer son poursuivant | Hidden | +Safe | caché · 0,5 + 1,5(1−discrétion) |
 | Se reposer à l'abri | AtCover | +Rested | à l'abri · 3 (+6 si ennemi proche, −1,5 si un allié monte la garde) |
 | Faire un feu | HasWood | +Warm ; −HasWood | bois · 2 + (1−survie) (+5 si ennemi proche : la fumée trahit) |
 | Repérer depuis les hauteurs | — ; pas Scouted | +Scouted | point haut à < 45 m · trajet + 1 + 2(1−tactique) |
 | Poser un piège sur un sentier | HasKit ; pas TrapSet | +TrapSet ; −HasKit | kit · près d'un point d'eau / passage · trajet + 1 + 4(1−artisanat) |
 | Attirer dans le piège | TrapSet | +TargetLured | piège posé + cible connue · 2 + 3(1−agilité) + 2(1−tactique) + 2(1−courage) |
 | Attaque surprise | TargetLured | +TargetDown | cible attirée · 1 |
-| Tendre une embuscade | Hidden + Armed | +TargetDown | caché + armé · 1,5 + 3(1−discrétion) + trajet/2 |
+| Tendre une embuscade | Hidden + Armed | +TargetDown | caché + armé · 0,5 + 2(1−discrétion) + 0,3·trajet |
 | Prendre à revers | Armed ; pas Flanked | +Flanked | armé + un allié engage déjà la cible · 1 + 2(1−tactique) + trajet |
 | Attaque coordonnée | Armed + Flanked | +TargetDown | armé + en position de revers · 0,8 + 2(1−mêlée) |
 | Tirer à l'arc | HasBow | +TargetDown | arc · 1,5 + 4(1−tir) + trajet×0,3 |
-| Attaquer | Armed | +TargetDown | armé · trajet + 2 + 4(1−agressivité) + 3(1−mêlée) + 3·max(0, menace cible − la sienne) |
-| Attaquer à mains nues | — ; pas Armed | +TargetDown | non armé · trajet + 6 − 3·agressivité + 4·max(0, écart de menace) |
-| Fuir | — ; pas Safe | +Safe | menace connue · 1 + 2,5·courage (+3 si épuisé) |
-| Appeler à l'aide | — ; pas Safe | +Safe | allié à < 30 m · 1 + 2(1−extraversion) |
+| Attaquer | Armed | +TargetDown | armé · trajet + 4,5 + 4(1−agressivité) + 3(1−mêlée) + 3·max(0, menace cible − la sienne) (+2 si cible à > 10 m) |
+| Attaquer à mains nues | — ; pas Armed | +TargetDown | non armé · trajet + 9 − 3·agressivité + 6·max(0, écart de menace) (+4 si la cible est armée, −6 quand ≤ 4 survivants) |
+| Fuir | — ; pas Safe | +Safe | menace connue · 3,5 + 2,5·courage (+3 si épuisé, −2 si menace à < 4 m) |
+| Appeler à l'aide | — ; pas Safe | +Safe | menace connue, allié à < 30 m, dernier appel > 12 s · 1 + 2(1−extraversion) |
 | Partager des vivres | HasFood | +AllyFed ; −HasFood | nourriture + allié affamé · trajet + 1 + 3(1−agréabilité) |
 | Soigner un allié | HasKit | +AllyHelped ; −HasKit | kit + allié blessé · trajet + 1 + 2(1−agréabilité) |
 | Secourir un allié | Armed | +AllyHelped | armé + appel à l'aide · trajet + 1 + 2(1−courage) |
@@ -111,7 +111,19 @@ Près d'un combat (< 15 m, < 2,5 s), seuls les buts de combat / fuite / secours 
 Buisson 0,65 · bosquet 0,55 (3 places) · rocher 0,55 · hautes herbes 0,45 (2) · tronc couché 0,4 · ruine 0,6 (2) · abri rocheux sous surplomb 0,9 (3). Détection = distance ÷ (1 − dissimulation × (0,55 + 0,45·discrétion)) × (1,2 − 0,4·tactique), portée de vue 22 + 14·tactique (+10 après repérage) + 1,5 × hauteur au-dessus de la cible, et **ligne de vue** (relief et obstacles bloquent).
 
 ### Jamais spectateur d'un combat
-Causes trouvées : (1) le combattant restait planté pendant la recharge de son coup ; (2) un plan non combat (cueillir, se terrer…) continuait à côté d'un combat ; (3) quand aucun plan n'existait (cible hors de vue), le tribut attendait le prochain replanning ; (4) les alliés « suivaient » sans rejoindre le combat. Corrections : rotation/contournement pendant la recharge, filtre des buts près d'un combat, action de repli « Se repositionner » (rejoindre l'allié, prendre à revers ou s'écarter vers un abri), chien de garde : immobile > 0,3 s à < 15 m d'un combat ⇒ repositionnement forcé. Le smoke test mesure les secondes cumulées d'immobilité près d'un combat.
+Causes trouvées (journal `[HGIDLE]` du smoke test : action, plan, chemin, vitesse, cible) et corrections :
+1. **Chemin terminé sans être arrivé** : `GoTo` réutilisait un chemin déjà parcouru ⇒ tribut planté. Le chemin est recalculé.
+2. **Recalcul de chemin à chaque image** vers une cible mobile : le 1er point (la cellule actuelle) faisait freiner à 0. Points trop proches sautés, tolérance de 2,5 m pour les cibles lointaines.
+3. **Pas d'approche trop court en mêlée** : le point d'approche tombait à moins de 0,4 m et était « atteint » sans bouger. Approche à 0,5 × portée, seuil d'arrivée final 0,2 m.
+4. **Adversaire à portée mais plan non combat** (appel à l'aide, abri, gourde) : le tribut regardait. Il frappe désormais (jeu de jambes de combat).
+5. **Recharge entre deux coups** : il tourne autour de la cible au lieu de rester statique.
+6. **Replanning toutes les 1,1–1,7 s** qui remettait à zéro boire / remplir sa gourde / cueillir : ces actions ne finissaient jamais (morts de soif). Un travail en cours n'est plus interrompu, sauf combat à moins de 8 m.
+7. **Boire / manger / se soigner à côté d'un combat** : on s'écarte d'abord de 6 m.
+8. **Appel à l'aide en boucle** : précondition « menace connue + dernier appel > 12 s + pas déjà secouru ».
+9. **Signal de combat trop large** : seul un vrai contact (à portée, coup porté) déclare un combat.
+10. Filet de sécurité : immobile > 0,15 s à moins de 15 m d'un combat ⇒ « Se repositionner ».
+
+Équilibrage : soif/faim/froid ralentis (les morts viennent surtout des combats et du champ de force), dégâts ×2,4 en mêlée et ×1,8 à l'arc, champ de force final à 6 m et moins brutal, chasse renforcée quand la zone se resserre.
 
 ### Groupe (tableau noir partagé)
 Rôles par compétences (chasseur, éclaireur, cueilleur, trappeur, soutien), cible commune (tirs concentrés), prise à revers coordonnée, appels à l'aide → secours, sentinelle quand un membre mange/boit/dort, partage de vivres, soins d'un allié, camp choisi sur la meilleure cachette proche. Les trahisons restent possibles (désespoir, fin de partie, allié vulnérable).

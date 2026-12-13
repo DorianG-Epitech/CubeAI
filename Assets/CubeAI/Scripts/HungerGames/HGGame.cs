@@ -160,7 +160,7 @@ public class HGGame : MonoBehaviour
             var p = HGArena.Ground(RandPos(20, 52)); if (!Free(p, 6)) continue; made++;
             var dir = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0) * Vector3.forward; var side = Vector3.Cross(dir, Vector3.up);
             Prop(biome.rocks[0], p + side * 2.2f, 2.6f, true, 0.9f); Prop(biome.rocks[rng.Next(biome.rocks.Length)], p - side * 2.2f, 2.6f, true, 0.9f); Prop(biome.rocks[0], p - dir * 2.2f, 2.4f, true, 0.9f);
-            var roof = Box("Surplomb rocheux", p + Vector3.up * 2.6f, new Vector3(5.5f, 0.6f, 4.2f), Color.Lerp(biome.ground, new Color(.4f, .4f, .4f), 0.6f), 0); roof.transform.rotation = Quaternion.LookRotation(dir); Destroy(roof.GetComponent<Collider>());
+            var roof = Box("Surplomb rocheux", p + Vector3.up * 2.6f, new Vector3(5.5f, 0.6f, 4.2f), Color.Lerp(biome.ground, new Color(.4f, .4f, .4f), 0.6f), 0); roof.transform.rotation = Quaternion.LookRotation(dir); Destroy(roof.GetComponent<Collider>()); occluders.Add(roof);
             AddCover(p, 0.9f, "abri rocheux", 3); stoneSrc.Add(p);
         }
         if (id == HGBiome.RuinesJungle || id == HGBiome.Volcan)
@@ -399,8 +399,8 @@ public class HGGame : MonoBehaviour
         if (time > 30) cornucopiaDanger = true;
         // zone qui rétrécit : de 58 m à 3 m en ~5 jours de jeu
         float shrinkStart = 45, shrinkEnd = dayLength * 5;
-        zoneRadius = time < shrinkStart ? 58 : Mathf.Lerp(58, 3, (time - shrinkStart) / (shrinkEnd - shrinkStart));
-        zoneDps = 4 + time / 60f;
+        zoneRadius = time < shrinkStart ? 58 : Mathf.Lerp(58, 6, (time - shrinkStart) / (shrinkEnd - shrinkStart));
+        zoneDps = 2.5f + time / 120f; // le champ de force pousse au contact sans faire le travail des tributs
         for (int i = 0; i < zoneRing.transform.childCount; i++)
         {
             float a = i / (float)zoneRing.transform.childCount * Mathf.PI * 2;
@@ -676,8 +676,8 @@ public class HGGame : MonoBehaviour
         else if (shots == 6 && smokeT > 14.5f) { shots++; Shot($"v040_04_fiche_goap_{biome.id}"); SetSpeed(8); camDist = 9; }
         if (!coverShot && pendShot == null && resumeAt < 0 && smokeT > 16)
         {
-            var h = tributes.FirstOrDefault(t => t.alive && t.hidden && t.cover != null && t.cover.conc >= 0.45f);
-            if (h) { coverShot = true; follow = h; camDist = 5.5f; snap = 3; camEuler = new Vector3(20, h.transform.eulerAngles.y + 160, 0); SetSpeed(1); SmokeCapture($"v040_05_cachette_{biome.id}", 0.4f, 0.3f); }
+            var h = tributes.Where(t => t.alive && t.hidden && t.cover != null && t.cover.conc >= 0.45f).OrderBy(t => t.cover.kind == "abri rocheux" ? 1 : 0).FirstOrDefault();
+            if (h) { coverShot = true; follow = h; camDist = 6.5f; snap = 3; camEuler = new Vector3(h.cover.kind == "abri rocheux" ? 8 : 24, h.transform.eulerAngles.y + 160, 0); SetSpeed(1); SmokeCapture($"v040_05_cachette_{biome.id}", 0.4f, 0.3f); }
         }
         if (!groupShot && pendShot == null && resumeAt < 0 && smokeT > 20)
         {

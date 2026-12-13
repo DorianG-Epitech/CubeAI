@@ -33,16 +33,16 @@ public class HGSkills
 public class HGWeapon
 {
     public string name, model; public float dmg, range; public bool ranged;
-    public static readonly HGWeapon Fists = new HGWeapon { name = "Poings", model = null, dmg = 4, range = 1.6f };
+    public static readonly HGWeapon Fists = new HGWeapon { name = "Poings", model = null, dmg = 6, range = 0.75f };
     public static readonly HGWeapon[] All =
     {
-        new HGWeapon { name = "Dague", model = "Weapons/Dagger", dmg = 9, range = 1.7f },
-        new HGWeapon { name = "Épée", model = "Weapons/Sword", dmg = 14, range = 2.0f },
-        new HGWeapon { name = "Hache", model = "Weapons/Axe", dmg = 16, range = 1.9f },
-        new HGWeapon { name = "Hachette", model = "Weapons/Axe_Small", dmg = 11, range = 1.8f },
-        new HGWeapon { name = "Lance", model = "Weapons/Spear", dmg = 13, range = 2.6f },
-        new HGWeapon { name = "Faux", model = "Weapons/Scythe", dmg = 15, range = 2.3f },
-        new HGWeapon { name = "Marteau", model = "Weapons/Hammer_Small", dmg = 12, range = 1.8f },
+        new HGWeapon { name = "Dague", model = "Weapons/Dagger", dmg = 9, range = 0.85f },
+        new HGWeapon { name = "Épée", model = "Weapons/Sword", dmg = 14, range = 1.25f },
+        new HGWeapon { name = "Hache", model = "Weapons/Axe", dmg = 16, range = 1.2f },
+        new HGWeapon { name = "Hachette", model = "Weapons/Axe_Small", dmg = 11, range = 1.05f },
+        new HGWeapon { name = "Lance", model = "Weapons/Spear", dmg = 13, range = 1.6f },
+        new HGWeapon { name = "Faux", model = "Weapons/Scythe", dmg = 15, range = 1.4f },
+        new HGWeapon { name = "Marteau", model = "Weapons/Hammer_Small", dmg = 12, range = 1.1f },
         new HGWeapon { name = "Arc", model = "Weapons/Bow_Wooden", dmg = 12, range = 16f, ranged = true },
     };
 }

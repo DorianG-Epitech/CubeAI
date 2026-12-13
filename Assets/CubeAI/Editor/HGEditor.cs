@@ -18,8 +18,34 @@ public static class HGEditor
         AssetDatabase.ImportAsset(U, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
         AssetDatabase.ImportAsset("Assets/CubeAI/Resources/Q/Nature/FBX", ImportAssetOptions.ImportRecursive);
         Controllers();
+        Measure();
         Scenes();
         Debug.Log("[HG] editor ok");
+    }
+
+    /// Mesures des clips UACP : vitesse naturelle de marche (pied d'appui), hauteur des hanches à la fin de Defeat/RecieveHit.
+    public static void Measure()
+    {
+        var p = U + "/Casual_Male.fbx";
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+        var go = (GameObject)Object.Instantiate(src);
+        var all = go.GetComponentsInChildren<Transform>();
+        var foot = all.First(t => t.name == "Foot.L"); var hips = all.First(t => t.name == "Hips"); var head = all.First(t => t.name == "Head");
+        var rs = go.GetComponentsInChildren<Renderer>(); var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        var sb = new StringBuilder(); sb.AppendLine("hauteur bounds " + b.size.y + " head y " + head.position.y + " hips y " + hips.position.y);
+        foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
+        {
+            float minZ = 1e9f, maxZ = -1e9f; string trace = "";
+            for (int i = 0; i <= 20; i++)
+            {
+                float t = clip.length * i / 20f; clip.SampleAnimation(go, t);
+                var lf = go.transform.InverseTransformPoint(foot.position); minZ = Mathf.Min(minZ, lf.z); maxZ = Mathf.Max(maxZ, lf.z);
+                if (i % 5 == 0) trace += $" t{t:0.00}:hips={go.transform.InverseTransformPoint(hips.position)} head={go.transform.InverseTransformPoint(head.position)}";
+            }
+            sb.AppendLine($"{clip.name} len={clip.length:0.00} footZ {minZ:0.00}..{maxZ:0.00}{trace}");
+        }
+        Object.DestroyImmediate(go);
+        File.WriteAllText("/workspace/cubeai/uacp_measure.txt", sb.ToString());
     }
 
     public static void Controllers()

@@ -24,6 +24,7 @@ public class HGGame : MonoBehaviour
     readonly List<string> feed = new List<string>();
     readonly List<HGPlacement> placements = new List<HGPlacement>();
     readonly List<string> highlights = new List<string>();
+    readonly List<GameObject> occluders = new List<GameObject>(); readonly HashSet<GameObject> hiddenOcc = new HashSet<GameObject>();
     Transform world; GameObject zoneRing; System.Random rng;
     int cornucopiaLoot = 14;
     // caméra
@@ -46,7 +47,7 @@ public class HGGame : MonoBehaviour
     public void NewMatch(HGBiome? b)
     {
         if (world) { Destroy(world.gameObject); }
-        tributes.Clear(); alliances.Clear(); crates.Clear(); trapsList.Clear(); water.Clear(); forage.Clear(); cover.Clear(); feed.Clear(); placements.Clear(); highlights.Clear();
+        occluders.Clear(); hiddenOcc.Clear(); tributes.Clear(); alliances.Clear(); crates.Clear(); trapsList.Clear(); water.Clear(); forage.Clear(); cover.Clear(); feed.Clear(); placements.Clear(); highlights.Clear();
         rng = new System.Random();
         biome = HGBiomeDef.Get(b ?? (HGBiome)rng.Next(5));
         time = 0; zoneRadius = 58; zoneCenter = new Vector3((float)rng.NextDouble() * 16 - 8, 0, (float)rng.NextDouble() * 16 - 8); cornucopiaOpen = true; cornucopiaLoot = 14; allianceCount = betrayalCount = 0; nextSponsor = 25;
@@ -81,6 +82,7 @@ public class HGGame : MonoBehaviour
         var m = Q.Fit(path, holder, new Vector3(0, h / 2, 0), new Vector3(h * 2, h, h * 2), true, true, (float)rng.NextDouble() * 360, false);
         if (m && biome.tint != Color.white)
             foreach (var r in m.GetComponentsInChildren<Renderer>()) { var ms = r.materials; foreach (var mm in ms) mm.color = mm.color * biome.tint * 1.15f; r.materials = ms; }
+        if (h > 1.5f) occluders.Add(holder.gameObject);
         if (obstacle) { var c = Box("collision", pos + Vector3.up, new Vector3(radius * 2, 2, radius * 2), Color.gray, Layers.Obstacle, holder); c.GetComponent<Renderer>().enabled = false; }
         return holder.gameObject;
     }
@@ -326,9 +328,9 @@ public class HGGame : MonoBehaviour
         {
             float a = i / (float)zoneRing.transform.childCount * Mathf.PI * 2;
             var c = zoneRing.transform.GetChild(i);
-            c.position = zoneCenter + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * zoneRadius + Vector3.up * 2;
+            c.position = zoneCenter + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * zoneRadius + Vector3.up * 1.75f;
             c.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
-            c.localScale = new Vector3(Mathf.Max(0.3f, zoneRadius * 2 * Mathf.PI / 64f), 4, 0.15f);
+            c.localScale = new Vector3(0.35f, 3.5f, 0.35f);
         }
         if (time > nextAllyCheck) { nextAllyCheck = time + 2; AllianceLogic(); }
         if (time > nextSponsor) { nextSponsor = time + 35 + Random.value * 30; var p = zoneCenter + Random.insideUnitSphere * zoneRadius * 0.6f; p.y = 0; SpawnCrate(p, true); Feed("Un parachute de sponsor descend dans l'arène !"); }
@@ -381,7 +383,17 @@ public class HGGame : MonoBehaviour
             var want = target - Quaternion.Euler(camEuler.x, camEuler.y, 0) * Vector3.forward * 9;
             cam.transform.position = Vector3.Lerp(cam.transform.position, want, dt * 4);
             cam.transform.rotation = Quaternion.LookRotation(target - cam.transform.position);
+            // décor entre la caméra et le tribut suivi : masqué
+            var a = cam.transform.position; var ab = target - a; float len = ab.magnitude;
+            foreach (var o in occluders)
+            {
+                if (!o) continue;
+                var p = o.transform.position + Vector3.up * 1.5f; float k = Mathf.Clamp01(Vector3.Dot(p - a, ab) / (len * len));
+                bool hide = (a + ab * k - p).magnitude < 2.6f && (p - target).magnitude > 0.9f && k < 0.97f;
+                if (hide != hiddenOcc.Contains(o)) { foreach (var r in o.GetComponentsInChildren<Renderer>()) r.enabled = !hide; if (hide) hiddenOcc.Add(o); else hiddenOcc.Remove(o); }
+            }
         }
+        else if (hiddenOcc.Count > 0) { foreach (var o in hiddenOcc) if (o) foreach (var r in o.GetComponentsInChildren<Renderer>()) r.enabled = true; hiddenOcc.Clear(); }
         else
         {
             cam.transform.rotation = Quaternion.Euler(camEuler.x, camEuler.y, 0);
@@ -492,7 +504,7 @@ public class HGGame : MonoBehaviour
         }
         else if (shots == 1 && smokeT > 4.5f) { shots++; follow = null; camEuler = new Vector3(38, 0, 0); cam.transform.position = new Vector3(0, 38, -48); cam.transform.rotation = Quaternion.Euler(camEuler); }
         else if (shots == 2 && smokeT > 6f) { shots++; Shot($"hg_02_arena_{biome.id}"); SetSpeed(4); }
-        else if (shots == 3 && smokeT > 14) { shots++; follow = tributes.Where(t => t.alive).OrderByDescending(t => t.HeldWeapon ? 1 : 0).ThenByDescending(t => t.alliance != null ? 1 : 0).ThenByDescending(t => t.planText.Contains("→") ? 1 : 0).First(); camEuler = new Vector3(32, follow.transform.eulerAngles.y + 150, 0); }
+        else if (shots == 3 && smokeT > 14) { shots++; follow = tributes.Where(t => t.alive).OrderByDescending(t => !t.hidden ? 1 : 0).ThenByDescending(t => t.planText.Contains("→") ? 1 : 0).ThenByDescending(t => t.HeldWeapon ? 1 : 0).ThenByDescending(t => t.alliance != null ? 1 : 0).First(); camEuler = new Vector3(32, follow.transform.eulerAngles.y + 150, 0); }
         else if (shots == 4 && smokeT > 17) { shots++; Shot($"hg_03_inspector_{biome.id}"); SetSpeed(8); }
         else if (shots == 5 && smokeT > 30) { shots++; follow = tributes.Where(t => t.alive).OrderByDescending(t => t.target != null && t.target.alive && Vector3.Distance(t.transform.position, t.target.transform.position) < 6 ? 1 : 0).ThenByDescending(t => t.HeldWeapon ? 1 : 0).First(); camEuler = new Vector3(20, follow.transform.eulerAngles.y + 120, 0); SetSpeed(2); }
         else if (shots == 6 && smokeT > 33) { shots++; Shot($"hg_04_combat_{biome.id}"); SetSpeed(8); }

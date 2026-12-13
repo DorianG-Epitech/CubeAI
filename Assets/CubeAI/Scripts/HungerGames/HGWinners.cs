@@ -85,10 +85,10 @@ public class HGWinners : MonoBehaviour
 
     void Update()
     {
-        t += Time.deltaTime; ang += Time.deltaTime * 15;
+        t += Time.deltaTime; ang = Mathf.Sin(t * 0.35f) * 30;
         var cam = Camera.main;
-        var target = new Vector3(0, 2f, 0);
-        cam.transform.position = target + Quaternion.Euler(12, ang + 180, 0) * Vector3.back * 7.5f;
+        var target = new Vector3(0, 1.7f, 0);
+        cam.transform.position = target + Quaternion.Euler(10, ang, 0) * Vector3.back * 9f;
         cam.transform.LookAt(target);
         foreach (var c in confetti) { c.position += Vector3.down * Time.deltaTime * 1.5f; c.Rotate(200 * Time.deltaTime, 90 * Time.deltaTime, 0); if (c.position.y < 0) c.position = new Vector3(Random.Range(-5f, 5f), 14, Random.Range(-3f, 3f)); }
     }

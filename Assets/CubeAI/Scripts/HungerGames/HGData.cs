@@ -33,7 +33,7 @@ public class HGSkills
 public class HGWeapon
 {
     public string name, model; public float dmg, range; public bool ranged;
-    public static readonly HGWeapon Fists = new HGWeapon { name = "Poings", model = null, dmg = 4, range = 0.75f };
+    public static readonly HGWeapon Fists = new HGWeapon { name = "Poings", model = null, dmg = 6, range = 0.75f };
     public static readonly HGWeapon[] All =
     {
         new HGWeapon { name = "Dague", model = "Weapons/Dagger", dmg = 9, range = 0.85f },

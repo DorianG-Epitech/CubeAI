@@ -270,8 +270,8 @@ public class HGTribute : MonoBehaviour
         float dt = Time.deltaTime; float day = dt / game.dayLength;
         // besoins
         float heat = game.biome.id == HGBiome.DesertAride || game.biome.id == HGBiome.Volcan ? 2f : 1f;
-        hunger = Mathf.Min(100, hunger + day * 55 * (1.2f - sk.survival * 0.4f) * (running ? 1.5f : 1));
-        thirst = Mathf.Min(100, thirst + day * 75 * heat * (1.2f - sk.survival * 0.4f) * (running ? 1.6f : 1));
+        hunger = Mathf.Min(100, hunger + day * 55 * (1.2f - sk.survival * 0.4f) * (running ? 1.15f : 1));
+        thirst = Mathf.Min(100, thirst + day * 75 * heat * (1.2f - sk.survival * 0.4f) * (running ? 1.2f : 1));
         if (game.biome.id == HGBiome.ToundraGelee) exposure = Mathf.Min(100, exposure + day * 60 * (1.1f - sk.survival * 0.5f) * (running ? 0.6f : 1));
         if (game.biome.id == HGBiome.Volcan && Random.value < dt * 0.02f) Hurt(3, null, "brûlures (cendres)");
         if (hunger >= 100) Hurt(dt * 1.5f, null, "famine");
@@ -417,7 +417,8 @@ public class HGTribute : MonoBehaviour
         {
             var step = transform.forward * vel * dt;
             // séparation : ne pas se traverser
-            foreach (var o in game.tributes) { if (o == this || !o.alive) continue; var off = transform.position - o.transform.position; off.y = 0; float m = off.magnitude; if (m < 0.75f && m > 0.001f) step += off / m * (0.75f - m) * Mathf.Min(1, dt * 8); }
+            foreach (var o in game.tributes) { if (o == this || !o.alive) continue; var off = transform.position - o.transform.position; off.y = 0; float m = off.magnitude; if (o == target || o.target == this) { if (m < 0.45f && m > 0.001f) step += off / m * (0.45f - m) * Mathf.Min(1, dt * 8); continue; }
+                if (m < 0.7f && m > 0.001f) step += off / m * (0.7f - m) * Mathf.Min(1, dt * 8); }
             transform.position += step;
         }
         if (running && vel > RunSpeed * 0.7f && !ranOnce) { ranOnce = true; RunObserved++; }
@@ -480,15 +481,15 @@ public class HGTribute : MonoBehaviour
         if (attackCd > 0) return;
         if (Vector3.Angle(transform.forward, to) > 25) return; // pas de coup de côté
         // anticipe : ne frappe que si la cible sera encore à portée à l'impact
-        var predicted = t.transform.position + t.transform.forward * t.vel * 0.3f - transform.position; predicted.y = 0;
+        var predicted = t.transform.position + t.transform.forward * t.vel * 0.24f - transform.position; predicted.y = 0;
         if (!weapon.ranged && predicted.magnitude > range * 0.95f) { path = new List<Vector3> { t.transform.position + t.transform.forward * t.vel * 0.3f }; pathIdx = 0; return; }
-        attackCd = 1.5f - 0.6f * sk.agility + (Tired ? 0.5f : 0);
+        attackCd = 1.25f - 0.5f * sk.agility + (Tired ? 0.5f : 0);
         stamina = Mathf.Max(0, stamina - 5f * (1.2f - sk.stamina));
         Play("Attack", true, 0.1f);
         if (alliance != null && alliance == t.alliance) { game.Betray(this, t, "trahison en plein combat"); }
         hidden = false;
         if (weapon.ranged) { game.Arrow(this, t); pendT = 0.25f; }
-        else pendT = 0.3f / Mathf.Max(0.5f, anim ? anim.speed : 1); // impact du clip Punch (~40 % de 0,75 s)
+        else pendT = 0.24f; // impact du clip Punch (~40 % de 0,75 s)
         pendTarget = t; pendAmbush = ambush;
     }
 
@@ -499,12 +500,12 @@ public class HGTribute : MonoBehaviour
         var to = t.transform.position - transform.position; to.y = 0;
         float dist = to.magnitude, ang = Vector3.Angle(transform.forward, to);
         if (!weapon.ranged && (dist > weapon.range + 0.05f || ang > 50)) { Whiffs++; return; } // coup dans le vide : la cible a bougé
-        float acc = weapon.ranged ? 0.3f + 0.6f * sk.ranged - 0.25f * t.sk.agility : 0.6f + 0.35f * sk.melee - 0.3f * t.sk.agility * (t.Tired ? 0.4f : 1);
+        float acc = weapon.ranged ? 0.3f + 0.6f * sk.ranged - 0.25f * t.sk.agility : 0.68f + 0.3f * sk.melee - 0.25f * t.sk.agility * (t.Tired ? 0.4f : 1);
         if (pendAmbush && hidden) acc += 0.35f;
         if (t.stunT > 0 || t.Down) acc += 0.25f;
         if (Random.value < acc)
         {
-            float dmg = weapon.dmg * (0.6f + (weapon.ranged ? sk.ranged : sk.melee)) * (pendAmbush ? 1.5f : 1);
+            float dmg = weapon.dmg * (weapon.ranged ? 1.3f : 1.7f) * (0.6f + (weapon.ranged ? sk.ranged : sk.melee)) * (pendAmbush ? 1.5f : 1);
             if (Random.value < 0.25f * sk.melee && !weapon.ranged) t.bleeding += 0.6f;
             if (!weapon.ranged)
             {
@@ -537,11 +538,11 @@ public class HGTribute : MonoBehaviour
         HitReactions++;
         lastAttacker = by; pendT = -1; pendTarget = null; path.Clear();
         var away = transform.position - by.transform.position; away.y = 0; away = away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward;
-        knockVel = away * (0.9f + dmg / 12f);
-        bool heavy = dmg >= 16 || (hp < 30 && Random.value < 0.4f);
+        knockVel = away * (0.45f + dmg / 30f);
+        bool heavy = dmg >= 19 || (hp < 25 && Random.value < 0.3f);
         if (heavy && anim && anim.HasState(0, Animator.StringToHash("SitDown")))
         {
-            Knockdowns++; knockT = 1.9f - 0.6f * sk.agility; Play("SitDown", true, 0.08f); anim.speed = 2.2f; knockVel *= 1.4f;
+            Knockdowns++; knockT = 1.9f - 0.6f * sk.agility; Play("SitDown", true, 0.08f); anim.speed = 2.2f; knockVel *= 1.2f;
         }
         else { stunT = Mathf.Clamp(0.3f + dmg / 40f, 0.3f, 0.9f) * (1.2f - 0.4f * sk.stamina); Play("Hit", true, 0.05f); }
         OnHitReaction?.Invoke(this, by);
@@ -553,7 +554,7 @@ public class HGTribute : MonoBehaviour
             if (by.pers.A > 0.55f && by.hunger < 80 && game.alive > 3) { Spares++; by.spared = this; by.spareUntil = game.time + 20; by.target = null; by.replanT = 0; game.Feed($"{by.tName} l'épargne et s'éloigne."); }
             fleeFrom = by; fleeT = 6; Flees++; replanT = 0; return;
         }
-        if (outmatched && (pers.N > 0.55f || hp < 30))
+        if (outmatched && (pers.N > 0.65f || hp < 25))
         {
             fleeFrom = by; fleeT = 4 + 4 * pers.N; Flees++; replanT = 0;
             if (Random.value < 0.3f) game.Feed($"{tName} prend la fuite devant {by.tName} !");

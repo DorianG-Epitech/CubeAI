@@ -55,7 +55,7 @@ public static class CubeBuild
         new GameObject("Bootstrap").AddComponent<Bootstrap>();
         Directory.CreateDirectory(Root + "/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true), new EditorBuildSettingsScene(HGEditor.ArenaPath, true), new EditorBuildSettingsScene(HGEditor.WinnersPath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("[CubeAI] setup terminé");
     }
@@ -63,7 +63,7 @@ public static class CubeBuild
     static void Build(BuildTarget target, string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path));
-        var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = path, target = target, options = BuildOptions.None });
+        var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = System.Array.ConvertAll(EditorBuildSettings.scenes, s => s.path), locationPathName = path, target = target, options = BuildOptions.None });
         Debug.Log($"[CubeAI] build {target}: {rep.summary.result} {rep.summary.totalSize / 1e6:0.0} Mo erreurs={rep.summary.totalErrors}");
         if (rep.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
     }

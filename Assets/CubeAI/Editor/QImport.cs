@@ -32,6 +32,13 @@ public class QImport : AssetPostprocessor
             mi.importAnimation = true;
             mi.materialImportMode = ModelImporterMaterialImportMode.None;
         }
+        else if (assetPath.Contains("/UACP/"))
+        {
+            // Ultimate Animated Character Pack : rig Generic + animations embarquées (Idle, Walk, Run, Sword, Death...)
+            mi.animationType = ModelImporterAnimationType.Generic;
+            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            mi.importAnimation = true;
+        }
         else if (assetPath.Contains("/Animals/"))
         {
             mi.animationType = ModelImporterAnimationType.Generic;
@@ -52,7 +59,7 @@ public class QImport : AssetPostprocessor
         if (clips == null || clips.Length == 0) return;
         foreach (var c in clips)
         {
-            bool loop = assetPath.Contains("/Animals/") ? !(c.name.Contains("Death") || c.name.Contains("Attack") || c.name.Contains("Jump") || c.name.Contains("Hit")) : Loops.Any(l => c.name.Contains(l)) && !c.name.Contains("Enter") && !c.name.Contains("Exit") && !c.name.Contains("_Start") && !c.name.Contains("_End");
+            bool loop = assetPath.Contains("/UACP/") ? (c.name.Contains("Idle") || c.name.Contains("Walk") || c.name.Contains("Run") || c.name.Contains("Dance")) : assetPath.Contains("/Animals/") ? !(c.name.Contains("Death") || c.name.Contains("Attack") || c.name.Contains("Jump") || c.name.Contains("Hit")) : Loops.Any(l => c.name.Contains(l)) && !c.name.Contains("Enter") && !c.name.Contains("Exit") && !c.name.Contains("_Start") && !c.name.Contains("_End");
             c.loopTime = loop;
             c.lockRootRotation = true; c.lockRootHeightY = true; c.lockRootPositionXZ = true;
             c.keepOriginalOrientation = true; c.keepOriginalPositionY = true; c.keepOriginalPositionXZ = true;

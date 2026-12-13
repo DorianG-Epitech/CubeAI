@@ -58,8 +58,8 @@ public class HGWinners : MonoBehaviour
     System.Collections.IEnumerator SmokeShots()
     {
         yield return new WaitForSecondsRealtime(4);
-        System.IO.Directory.CreateDirectory("/workspace/cubeai/smoke/hg/");
-        ScreenCapture.CaptureScreenshot("/workspace/cubeai/smoke/hg/hg_10_winners_" + (HGGame.ForcedBiome?.ToString() ?? "random") + ".png");
+        System.IO.Directory.CreateDirectory("/workspace/cubeai/smoke/hg/v031/");
+        ScreenCapture.CaptureScreenshot("/workspace/cubeai/smoke/hg/v031/hg_10_winners_" + (HGGame.ForcedBiome?.ToString() ?? "random") + ".png");
         Debug.Log("[HG] capture winners");
         yield return new WaitForSecondsRealtime(2);
         HGSmoke.Check("scène des vainqueurs chargée", SceneManager.GetActiveScene().name == "HungerGamesWinners", SceneManager.GetActiveScene().name);

@@ -69,7 +69,7 @@ public class HGBiomeDef
     }
 }
 
-public class HGPlacement { public int rank; public string name, cause, killer; public int district, kills; public float time; }
+public class HGPlacement { public int rank; public string name, cause, killer, model; public int district, kills; public float time; }
 
 /// Résultat transmis à la scène des vainqueurs.
 public static class HGResult

@@ -44,7 +44,13 @@ public class HGWinners : MonoBehaviour
         var w = HGWeapon.All.FirstOrDefault(x => x.name == HGResult.weapon); if (w != null) trib.Equip(w);
         trib.Play("Victory");
         victor = go.transform;
-        for (int i = 0; i < 120; i++) { var c = Box(new Vector3(Random.Range(-8f, 8f), Random.Range(2f, 14f), Random.Range(-6f, 6f)), Vector3.one * 0.12f, Color.HSVToRGB(Random.value, .8f, 1)); confetti.Add(c.transform); }
+        foreach (var (rank, pos) in new[] { (2, new Vector3(-3.2f, 0.7f, 0)), (3, new Vector3(3.2f, 0.5f, 0)) })
+        {
+            var pl = HGResult.placements.FirstOrDefault(p => p.rank == rank); if (pl == null || string.IsNullOrEmpty(pl.model)) continue;
+            var g2 = new GameObject("Podium " + rank + " " + pl.name); g2.transform.position = pos; g2.transform.rotation = Quaternion.Euler(0, 180, 0);
+            var t2 = g2.AddComponent<HGTribute>(); t2.sk = new HGSkills { stamina = .4f }; t2.BuildBody(pl.model); t2.Play("Idle");
+        }
+        for (int i = 0; i < 90; i++) { var c = Box(new Vector3(Random.Range(-5f, 5f), Random.Range(2f, 14f), Random.Range(-3f, 3f)), Vector3.one * 0.08f, Color.HSVToRGB(Random.value, .8f, 1)); confetti.Add(c.transform); }
         Debug.Log($"[HG] scène des vainqueurs : {HGResult.victorName} (D{HGResult.district}) modèle={HGResult.victorModel}");
         if (HGResult.Smoke) StartCoroutine(SmokeShots());
     }
@@ -53,9 +59,15 @@ public class HGWinners : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(4);
         System.IO.Directory.CreateDirectory("/workspace/cubeai/smoke/hg/");
-        ScreenCapture.CaptureScreenshot("/workspace/cubeai/smoke/hg/hg_10_winners.png");
+        ScreenCapture.CaptureScreenshot("/workspace/cubeai/smoke/hg/hg_10_winners_" + (HGGame.ForcedBiome?.ToString() ?? "random") + ".png");
         Debug.Log("[HG] capture winners");
         yield return new WaitForSecondsRealtime(2);
+        HGSmoke.Check("scène des vainqueurs chargée", SceneManager.GetActiveScene().name == "HungerGamesWinners", SceneManager.GetActiveScene().name);
+        HGSmoke.Check("vainqueur affiché avec son modèle UACP", victor && victor.GetComponent<HGTribute>().body, HGResult.victorModel);
+        HGSmoke.Check("vainqueur joue Victory", victor && victor.GetComponent<HGTribute>().CurAnim == "Victory", victor ? victor.GetComponent<HGTribute>().CurAnim : "-");
+        HGSmoke.Check("classement de 24 tributs", HGResult.placements.Count == 24, HGResult.placements.Count.ToString());
+        HGSmoke.Check("aucune erreur ni exception dans la console", HGSmoke.errors == 0, HGSmoke.errors + " erreurs");
+        Debug.Log($"[HGTEST] TERMINÉ {HGSmoke.pass} PASS / {HGSmoke.fail} FAIL");
         Debug.Log("[HG] SMOKE OK");
         Application.Quit();
     }
@@ -78,7 +90,7 @@ public class HGWinners : MonoBehaviour
         var target = new Vector3(0, 2f, 0);
         cam.transform.position = target + Quaternion.Euler(12, ang + 180, 0) * Vector3.back * 7.5f;
         cam.transform.LookAt(target);
-        foreach (var c in confetti) { c.position += Vector3.down * Time.deltaTime * 1.5f; c.Rotate(200 * Time.deltaTime, 90 * Time.deltaTime, 0); if (c.position.y < 0) c.position = new Vector3(Random.Range(-8f, 8f), 14, Random.Range(-6f, 6f)); }
+        foreach (var c in confetti) { c.position += Vector3.down * Time.deltaTime * 1.5f; c.Rotate(200 * Time.deltaTime, 90 * Time.deltaTime, 0); if (c.position.y < 0) c.position = new Vector3(Random.Range(-5f, 5f), 14, Random.Range(-3f, 3f)); }
     }
 
     void OnGUI()
@@ -91,7 +103,7 @@ public class HGWinners : MonoBehaviour
         }
         float W = Screen.width, H = Screen.height;
         GUI.Label(new Rect(0, 12, W, 40), $"VAINQUEUR : {HGResult.victorName} — District {HGResult.district}", big);
-        GUI.Box(new Rect(10, 60, 360, H - 130), "", st);
+        HGGame.Panel(new Rect(10, 60, 360, H - 130));
         float y = 68, x = 20;
         void L(string s) { GUI.Label(new Rect(x, y, 340, 20), s, small); y += 19; }
         L($"{HGResult.archetype} · {HGResult.mbti} ({HGResult.mbtiName})");
@@ -102,7 +114,7 @@ public class HGWinners : MonoBehaviour
         y += 6; if (HGResult.skills != null) for (int i = 0; i < 9; i++) L($"{HGSkills.Names[i],-12} {new string('█', Mathf.RoundToInt(HGResult.skills[i] * 12))} {HGResult.skills[i] * 100:0}");
         y += 6; L("Moments clés :");
         foreach (var h in HGResult.highlights.Skip(Mathf.Max(0, HGResult.highlights.Count - 12))) L("• " + h);
-        GUI.Box(new Rect(W - 430, 60, 420, H - 130), "", st);
+        HGGame.Panel(new Rect(W - 430, 60, 420, H - 130));
         GUI.Label(new Rect(W - 420, 64, 400, 22), "Classement final (24 tributs)", small);
         scroll = GUI.BeginScrollView(new Rect(W - 425, 88, 410, H - 165), scroll, new Rect(0, 0, 390, HGResult.placements.Count * 19));
         int k = 0; foreach (var p in HGResult.placements.OrderBy(p => p.rank)) { GUI.Label(new Rect(4, k * 19, 390, 19), $"{p.rank,2}. {p.name} (D{p.district}) — {p.kills} kills — {p.cause}{(string.IsNullOrEmpty(p.killer) ? "" : " par " + p.killer)}", small); k++; }
@@ -115,6 +127,6 @@ public class HGWinners : MonoBehaviour
 /// Lanceur depuis le village : bouton « Hunger Games » (et F9).
 public class HGLauncher : MonoBehaviour
 {
-    void Update() { if (Input.GetKeyDown(KeyCode.F9)) SceneManager.LoadScene("HungerGamesArena"); }
-    void OnGUI() { if (GUI.Button(new Rect(Screen.width - 190, Screen.height - 44, 180, 34), "▶ Hunger Games (F9)")) SceneManager.LoadScene("HungerGamesArena"); }
+    void Update() { if (Input.GetKeyDown(KeyCode.F10)) SceneManager.LoadScene("HungerGamesArena"); }
+    void OnGUI() { if (GUI.Button(new Rect(Screen.width - 190, Screen.height - 44, 180, 34), "▶ Hunger Games (F10)")) SceneManager.LoadScene("HungerGamesArena"); }
 }

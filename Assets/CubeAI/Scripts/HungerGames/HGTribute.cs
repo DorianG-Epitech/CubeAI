@@ -88,6 +88,12 @@ public class HGTribute : MonoBehaviour
     List<HGAction> plan; int planStep;
     public Vector3 spawnPos;
     string curAnim = "";
+    public string CurAnim => curAnim;
+    public static readonly HashSet<string> Played = new HashSet<string>();
+    public static readonly HashSet<string> ActionsSeen = new HashSet<string>();
+    public static int PlansMade;
+    public GameObject HeldWeapon => heldWeapon;
+    public GameObject body;
 
     public float Speed => (2.2f + 2.2f * sk.agility) * (stamina > 20 ? 1 : 0.6f) * (game.biome.id == HGBiome.ToundraGelee ? 0.85f : 1);
     public float Threat => (weapon.dmg / 16f) * 0.5f + sk.Power * 0.5f + hp / 400f;
@@ -108,6 +114,7 @@ public class HGTribute : MonoBehaviour
     {
         model = modelPath;
         var go = Q.Spawn("UACP/" + modelPath, transform, Vector3.zero, 0, 1);
+        body = go;
         if (!go) { var c = GameObject.CreatePrimitive(PrimitiveType.Capsule); c.transform.SetParent(transform, false); c.transform.localPosition = Vector3.up; Destroy(c.GetComponent<Collider>()); return; }
         var rs = go.GetComponentsInChildren<Renderer>();
         if (rs.Length > 0)
@@ -135,11 +142,11 @@ public class HGTribute : MonoBehaviour
         string[] cands = st switch
         {
             "Attack" => weapon.ranged ? new[] { "Shoot_OneHanded", "Shoot", "Punch", "Sword" } : weapon == HGWeapon.Fists ? new[] { "Punch", "Sword" } : new[] { "Sword", "Sword_Slash", "Punch" },
-            "Hit" => new[] { "HitReact", "HitRecieve", "HitReceive", "Hit" },
-            "Death" => new[] { "Death", "Die" },
+            "Hit" => new[] { "RecieveHit", "HitReact", "HitRecieve", "HitReceive", "Hit" },
+            "Death" => new[] { "Death", "Defeat", "Die" },
             "Victory" => new[] { "Victory", "Yes", "Wave", "Dance", "Jump" },
             "Work" => new[] { "Interact", "PickUp", "Punch", "Idle" },
-            "Sit" => new[] { "Sit", "Crouch", "Idle" },
+            "Sit" => new[] { "SitDown", "Sit", "Crouch", "Idle" },
             "Wave" => new[] { "Wave", "Yes", "Idle" },
             "Run" => new[] { "Run", "Walk" },
             _ => new[] { st, "Idle" }
@@ -148,7 +155,7 @@ public class HGTribute : MonoBehaviour
         {
             if (!anim.HasState(0, Animator.StringToHash(c))) continue;
             if (c == curAnim && !restart) return true;
-            curAnim = c; anim.CrossFadeInFixedTime(c, 0.15f, 0, restart ? 0 : 0); return true;
+            curAnim = c; anim.CrossFadeInFixedTime(c, 0.15f, 0, 0); Played.Add(c); if (c != "Walk") anim.speed = 1; return true;
         }
         return false;
     }
@@ -210,6 +217,7 @@ public class HGTribute : MonoBehaviour
         var (goal, gname) = PickGoal(ws);
         goalName = gname;
         plan = HGGoap.Solve(this, ws, goal, out _);
+        if (plan != null && plan.Count > 0) PlansMade++;
         planStep = 0; actT = 0;
         planText = plan == null ? "(aucun plan)" : string.Join(" → ", plan.Select(p => p.name));
         if (plan == null || plan.Count == 0) { actionName = "Observer"; plan = null; }
@@ -245,7 +253,7 @@ public class HGTribute : MonoBehaviour
 
     void Execute(HGAction a, float dt)
     {
-        actionName = a.name;
+        actionName = a.name; ActionsSeen.Add(a.name);
         hidden = a.name == "Se cacher" || a.name == "Tendre une embuscade" ? hidden : false;
         switch (a.name)
         {
@@ -278,7 +286,7 @@ public class HGTribute : MonoBehaviour
             case "Attaquer à mains nues":
                 if (target == null || !target.alive) { target = game.NearestEnemy(this, 30); if (target == null) { StepDone(); break; } }
                 Fight(target, dt, a.name == "Tendre une embuscade");
-                if (!target.alive) StepDone();
+                if (target == null || !target.alive) StepDone();
                 break;
             default: StepDone(); break;
         }
@@ -311,6 +319,7 @@ public class HGTribute : MonoBehaviour
         transform.position += d.normalized * Mathf.Min(d.magnitude, sp * dt);
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(d.x, 0, d.z)), dt * 8);
         Play(sp > 3.2f ? "Run" : "Walk");
+        if (anim && curAnim == "Walk") anim.speed = Mathf.Clamp(sp / 2.4f, 0.8f, 2.4f);
     }
 
     void Fight(HGTribute t, float dt, bool ambush)

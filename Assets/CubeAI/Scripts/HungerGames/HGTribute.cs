@@ -3,76 +3,8 @@ using System.Linq;
 using UnityEngine;
 
 /// État symbolique pour le planificateur GOAP Hunger Games (bitmask).
-public static class HGF
-{
-    public const int Armed = 1, HasFood = 2, HasWater = 4, Fed = 8, Hydrated = 16, Healthy = 32, InZone = 64, TargetDown = 128, Hidden = 256, TrapSet = 512, HasKit = 1024, Rested = 2048, Warm = 4096;
-}
 
-public class HGAction
-{
-    public string name; public int pre, preNot, add, del; public System.Func<HGTribute, float> cost;
-}
-
-/// GOAP A* (même principe que Goap.Solve de CubeAI, étendu aux besoins de survie et au combat).
-public static class HGGoap
-{
-    public static readonly List<HGAction> Actions = new List<HGAction>
-    {
-        new HGAction { name = "Rejoindre la zone", preNot = HGF.InZone, add = HGF.InZone, cost = t => 1 },
-        new HGAction { name = "Piller la Corne d'abondance", preNot = HGF.Armed, add = HGF.Armed | HGF.HasFood | HGF.HasKit, cost = t => 2 + 6 * (1 - t.pers.Bravery) - 3 * t.sk.melee + (t.game.cornucopiaDanger ? 4 * (1 - t.sk.melee) : 0) },
-        new HGAction { name = "Fouiller une caisse", preNot = HGF.Armed, add = HGF.Armed, cost = t => 3 + 2 * (1 - t.sk.survival) },
-        new HGAction { name = "Fouiller du matériel", preNot = HGF.HasKit, add = HGF.HasKit, cost = t => 3 },
-        new HGAction { name = "Cueillir des baies", preNot = HGF.HasFood, add = HGF.HasFood, cost = t => 2 + 3 * (1 - t.sk.survival) },
-        new HGAction { name = "Remplir sa gourde", preNot = HGF.HasWater, add = HGF.HasWater, cost = t => (t.game.biome.id == HGBiome.DesertAride || t.game.biome.id == HGBiome.Volcan ? 4 : 2) + 2 * (1 - t.sk.survival) },
-        new HGAction { name = "Manger", pre = HGF.HasFood, add = HGF.Fed, del = HGF.HasFood, cost = t => 1 },
-        new HGAction { name = "Boire", pre = HGF.HasWater, add = HGF.Hydrated, del = HGF.HasWater, cost = t => 1 },
-        new HGAction { name = "Se soigner", pre = HGF.HasKit, add = HGF.Healthy, del = HGF.HasKit, cost = t => 2 - t.sk.survival },
-        new HGAction { name = "Se reposer au camp", pre = HGF.InZone, add = HGF.Healthy | HGF.Rested, cost = t => 6 },
-        new HGAction { name = "Faire un feu", pre = HGF.InZone, add = HGF.Warm, cost = t => 2 + (1 - t.sk.survival) },
-        new HGAction { name = "Se cacher", preNot = HGF.Hidden, add = HGF.Hidden, cost = t => 1 + 3 * (1 - t.sk.stealth) },
-        new HGAction { name = "Poser un piège", pre = HGF.HasKit, add = HGF.TrapSet, del = HGF.HasKit, cost = t => 1 + 4 * (1 - t.sk.crafting) },
-        new HGAction { name = "Tendre une embuscade", pre = HGF.Hidden | HGF.Armed, add = HGF.TargetDown, cost = t => 2 + 3 * (1 - t.sk.stealth) },
-        new HGAction { name = "Attaquer", pre = HGF.Armed, add = HGF.TargetDown, cost = t => 2 + 4 * (1 - t.pers.Aggressiveness) + 3 * (1 - t.sk.melee) },
-        new HGAction { name = "Attaquer à mains nues", preNot = HGF.Armed, add = HGF.TargetDown, cost = t => 7 - 3 * t.pers.Aggressiveness },
-    };
-
-    public static List<HGAction> Solve(HGTribute t, int start, int goal, out int expanded)
-    {
-        var open = new SortedSet<(float f, int seq, int s)>();
-        var g = new Dictionary<int, float> { [start] = 0 };
-        var par = new Dictionary<int, (int, HGAction)>();
-        int seq = 0; expanded = 0;
-        open.Add((H(start, goal), seq++, start));
-        while (open.Count > 0 && expanded < 3000)
-        {
-            var cur = open.Min; open.Remove(cur);
-            if ((cur.s & goal) == goal)
-            {
-                var plan = new List<HGAction>();
-                for (int s = cur.s; par.ContainsKey(s); s = par[s].Item1) plan.Add(par[s].Item2);
-                plan.Reverse(); return plan;
-            }
-            expanded++;
-            foreach (var a in Actions)
-            {
-                if ((cur.s & a.pre) != a.pre || (cur.s & a.preNot) != 0) continue;
-                if (a.name == "Piller la Corne d'abondance" && !t.game.cornucopiaOpen) continue;
-                int n = (cur.s | a.add) & ~a.del;
-                if (n == cur.s) continue;
-                float ng = g[cur.s] + Mathf.Max(0.2f, a.cost(t));
-                if (g.TryGetValue(n, out var og) && og <= ng) continue;
-                g[n] = ng; par[n] = (cur.s, a);
-                open.Add((ng + H(n, goal), seq++, n));
-            }
-        }
-        return null;
-    }
-    static float H(int s, int goal) { int m = goal & ~s; int c = 0; while (m != 0) { c += m & 1; m >>= 1; } return c; }
-}
-
-/// Un tribut : modèle Ultimate Animated Character Pack, personnalité OCEAN/MBTI, compétences, besoins, GOAP.
-/// v0.3.1 : locomotion humaine (accélération, virages progressifs, cadence de pas calée sur la vitesse réelle, course et stamina),
-/// réactions aux coups (recul, sonné, chute, riposte / fuite / appel aux alliés / supplication), coups appliqués à l'impact.
+/// Un tribut : modèle Ultimate Animated Character Pack, besoins, compétences, personnalité OCEAN et planificateur GOAP (voir HGPlan.cs).
 public class HGTribute : MonoBehaviour
 {
     public HGGame game;
@@ -105,7 +37,7 @@ public class HGTribute : MonoBehaviour
     // réactions
     public float stunT, knockT, fleeT, spareUntil; public HGTribute fleeFrom, spared, lastAttacker; Vector3 knockVel; float fallT = -1, lookW;
     HGTribute pendTarget; float pendT = -1; bool pendAmbush; float sideStepT; Vector3 sideStepV;
-    float lastCallT = -99;
+    public float lastCallT = -99; int strafeDir = 1;
 
     const float NatWalk = 1.74f; // vitesse naturelle du clip Walk (unités du modèle / s), mesurée par HGEditor.Measure
     public float WalkSpeed => (1.15f + 0.35f * sk.agility) * (game != null && game.biome.id == HGBiome.ToundraGelee ? 0.9f : 1) * (stamina < 25 ? 0.8f : 1);
@@ -138,7 +70,7 @@ public class HGTribute : MonoBehaviour
         if (rs.Length > 0)
         {
             var b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
-            float k = (1.6f + 0.25f * sk.stamina) / Mathf.Max(0.05f, b.size.y);
+            float k = (1.68f + 0.22f * sk.stamina) / Mathf.Max(0.05f, b.size.y);
             go.transform.localScale *= k; scaleK = go.transform.lossyScale.y;
             b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
             go.transform.position += Vector3.up * (transform.position.y - b.min.y);
@@ -176,7 +108,7 @@ public class HGTribute : MonoBehaviour
         {
             if (!anim.HasState(0, Animator.StringToHash(c))) continue;
             if (c == curAnim && !restart) return true;
-            curAnim = c; anim.CrossFadeInFixedTime(c, fade, 0, 0); Played.Add(c);
+            curAnim = c; anim.CrossFadeInFixedTime(c, fade, 0, c == "Walk" || c == "Idle" ? Random.value * 0.9f : 0f); Played.Add(c);
             if (c != "Walk") anim.speed = c == "Idle" ? idleMul * (Tired ? 0.75f : 1) : 1;
             return true;
         }
@@ -201,64 +133,144 @@ public class HGTribute : MonoBehaviour
     {
         int s = 0;
         if (weapon != HGWeapon.Fists) s |= HGF.Armed;
+        if (weapon.ranged) s |= HGF.HasBow;
+        if (weapon.ranged || weapon.dmg >= 12) s |= HGF.WellArmed;
         if (food > 0) s |= HGF.HasFood; if (water > 0) s |= HGF.HasWater; if (kits > 0) s |= HGF.HasKit;
+        if (wood > 0) s |= HGF.HasWood; if (stone > 0) s |= HGF.HasStone;
         if (hunger < 50) s |= HGF.Fed; if (thirst < 50) s |= HGF.Hydrated; if (hp > 60 && bleeding <= 0) s |= HGF.Healthy;
-        if (game.InZone(transform.position, 3)) s |= HGF.InZone; if (hidden) s |= HGF.Hidden;
+        if (game.InZone(transform.position, Mathf.Min(3, game.zoneRadius * 0.4f))) s |= HGF.InZone; if (hidden && cover != null) s |= HGF.Hidden;
+        if (cover != null && Dist(cover.pos) < 1.6f) s |= HGF.AtCover;
         if (stamina > 35) s |= HGF.Rested; if (exposure < 50) s |= HGF.Warm;
+        if (game.time < scoutedUntil) s |= HGF.Scouted; if (game.time < luredUntil) s |= HGF.TargetLured; if (game.time < flankedUntil) s |= HGF.Flanked;
+        if (MyTrap() != null) s |= HGF.TrapSet;
+        if (cThreat == null || !cThreat.alive || Dist(cThreat.transform.position) > 18 || (hidden && cover != null && !game.CanSee(cThreat, this, cThreat.VisionRange))) s |= HGF.Safe;
+        if (alliance != null && Vector3.Distance(alliance.camp, transform.position) < 6) s |= HGF.WithGroup;
         return s;
     }
 
-    /// Choix du but selon les urgences (besoins) et la personnalité.
-    (int goal, string name) PickGoal(int ws)
+    // ---------------- GOAP : contexte, buts à utilité, planification
+    Vector3 pos => transform.position;
+    public float Dist(Vector3 p) { var d = p - pos; d.y = 0; return d.magnitude; }
+    /// Coût d'un trajet (≈ 1 par 8 m, pénalité de montée et d'agilité).
+    public float Travel(Vector3 p) => Dist(p) / 8f * (1.25f - 0.35f * sk.agility) + Mathf.Max(0, HGArena.H(p.x, p.z) - pos.y) * 0.15f;
+    // contexte évalué à chaque planification (utilisé par les coûts et préconditions des actions)
+    public Vector3 cZone, cForage, cWater, cTrapSpot; public Vector3? cCrate, cWood, cStone, cHigh;
+    public HGCover cCover; public HGTribute cTarget, cThreat, cAlly, cVictim, cCorpse; public bool cEnemyNear; public float cCornDanger;
+    public int wood, stone; public HGCover cover; public float scoutedUntil, flankedUntil, luredUntil, ambushWait; public HGTribute knownEnemy; public string role = "";
+    public float goalScore; public string topGoals = ""; float goalSince; public bool looted; float idleT; HGAction curAction;
+    public static int CoverUses, Flanks, FocusFire, Shares, AllyHeals, Rescues, GuardShifts, Steals, Crafts, Scouts, Lures, Repositions, PlanLenSum, PlanCount, MaxPlanLen;
+    public static float IdleNearFight; public static int IdleLogs, Footwork; float lastIdleLog = -99; public static readonly Dictionary<string, float> IdleBy = new Dictionary<string, float>();
+    public static readonly HashSet<string> GoalsSeen = new HashSet<string>();
+    public bool VulnerableActivity => actionName == "Se reposer à l'abri" || actionName == "Manger" || actionName == "Boire" || actionName == "Se soigner" || actionName == "Panser ses plaies";
+    public float VisionRange => 22 + 14 * sk.tactics + (game.time < scoutedUntil ? 10 : 0);
+    public HGTrap MyTrap() => game.trapsList.FirstOrDefault(tr => tr.owner == this);
+    public HGTribute FlankPartner() => alliance == null || cTarget == null ? null : alliance.Alive.FirstOrDefault(m => m != this && m.target == cTarget && Vector3.Distance(m.transform.position, cTarget.transform.position) < 4);
+    static string F(HGTribute t) => t ? t.tName.Split(' ')[0] : "?";
+
+    void BuildContext()
     {
-        var enemy = game.NearestEnemy(this, 18 + 10 * sk.tactics);
-        if (enemy && enemy == spared && game.time < spareUntil) enemy = null;
-        if (fleeT > 0 && fleeFrom && fleeFrom.alive) return (HGF.Hidden, "Fuir " + fleeFrom.tName);
-        if ((ws & HGF.InZone) == 0) return (HGF.InZone, "Survivre à la zone");
-        if (lastAttacker && lastAttacker.alive && target == lastAttacker && Vector3.Distance(transform.position, lastAttacker.transform.position) < 8) return (HGF.TargetDown, "Riposter contre " + lastAttacker.tName);
-        if (hp < 40 || bleeding > 0) { if (enemy && enemy.Threat > Threat * 1.2f) { fleeFrom = enemy; fleeT = 5; return (HGF.Hidden, "Fuir " + enemy.tName); } return (HGF.Healthy, "Se soigner"); }
-        if (thirst > 60) return (HGF.Hydrated, "Boire");
-        if (hunger > 65) return (HGF.Fed, "Manger");
-        if (exposure > 60) return (HGF.Warm, "Se réchauffer");
-        if (enemy)
+        cZone = game.zoneCenter + (pos - game.zoneCenter).normalized * game.zoneRadius * 0.4f;
+        var en = game.NearestEnemy(this, VisionRange);
+        if (en && en == spared && game.time < spareUntil) en = null;
+        cThreat = lastAttacker && lastAttacker.alive && Dist(lastAttacker.transform.position) < 14 ? lastAttacker : en;
+        cEnemyNear = cThreat != null && Dist(cThreat.transform.position) < 15;
+        cCover = game.BestCover(this, cThreat);
+        cWater = game.NearestWater(pos); cForage = game.NearestForage(pos);
+        var cr = game.NearestCrate(pos); cCrate = cr != null ? cr.pos : (Vector3?)null;
+        cWood = game.NearestOf(game.woodSrc, pos, 45); cStone = game.NearestOf(game.stoneSrc, pos, 45); cHigh = game.NearestOf(game.highPts, pos, 45);
+        cTrapSpot = cWater + (pos - cWater).normalized * 3.5f;
+        cCornDanger = game.tributes.Count(o => o != this && o.alive && (alliance == null || o.alliance != alliance) && Vector3.Distance(o.transform.position, game.cornucopia) < 10);
+        cCorpse = game.tributes.Where(o => !o.alive && !o.looted && Dist(o.transform.position) < 30 && game.InZone(o.transform.position, 2)).OrderBy(o => Dist(o.transform.position)).FirstOrDefault();
+        cVictim = game.tributes.Where(o => o != this && o.alive && (alliance == null || o.alliance != alliance) && o.food + o.water > 0 && (o.VulnerableActivity || o.hidden) && Dist(o.transform.position) < 25).OrderBy(o => Dist(o.transform.position)).FirstOrDefault();
+        cAlly = null;
+    }
+
+    List<(string n, int g, float s, HGTribute tg, HGTribute ally)> Goals(int ws)
+    {
+        var L = new List<(string, int, float, HGTribute, HGTribute)>();
+        float hpN = hp / 100f; bool nearFight = game.FightNear(pos, 15); bool endgame = game.alive <= 6 || game.zoneRadius < 22; float squeeze = Mathf.Clamp01(1 - game.zoneRadius / 50f); var al = alliance;
+        float Sq(float v) => v * v;
+        if ((ws & HGF.InZone) == 0) L.Add(("Survivre à la zone", HGF.InZone, 2.2f, null, null));
+        var th = cThreat;
+        if (th)
         {
-            float want = pers.Aggressiveness * 0.6f + pers.Bravery * 0.4f + (Threat - enemy.Threat) * 0.8f + (game.alive <= 4 ? 0.4f : 0) - (Tired ? 0.25f : 0);
-            if (want > 0.45f) { target = enemy; return (HGF.TargetDown, "Éliminer " + enemy.tName); }
-            if (enemy.Threat > Threat) return (HGF.Hidden, "Éviter " + enemy.tName);
+            float ratio = th.Threat / Mathf.Max(0.05f, Threat);
+            float fear = Mathf.Clamp01((ratio - 0.9f) * 1.2f + (1 - hpN) * 0.8f + pers.N * 0.3f - pers.Bravery * 0.35f) * (Dist(th.transform.position) < 15 ? 1 : 0.5f);
+            if (fleeT > 0) fear = Mathf.Max(fear, 0.95f);
+            L.Add(("Fuir " + F(th), HGF.Safe, 0.35f + fear * 1.3f, th, null));
+            float want = pers.Aggressiveness * 0.55f + pers.Bravery * 0.35f + (Threat - th.Threat) * 0.9f + (endgame ? 0.45f : 0) - (Tired ? 0.2f : 0) + (th == lastAttacker ? 0.45f : 0) + (al != null && al.focus == th ? 0.35f : 0) - (1 - hpN) * 0.5f;
+            L.Add(((th == lastAttacker ? "Riposter contre " : "Éliminer ") + F(th), HGF.TargetDown, 0.3f + want, th, null));
+            L.Add(("Se mettre à couvert", HGF.Hidden, 0.2f + fear * 0.9f + sk.stealth * 0.3f, th, null));
         }
-        if (weapon == HGWeapon.Fists) return (HGF.Armed, "Trouver une arme");
-        if (stamina < 30) return (HGF.Rested, "Récupérer");
-        if (kits == 0 && sk.crafting > 0.55f) return (HGF.HasKit, "Trouver du matériel");
-        if (kits > 0 && sk.crafting > 0.55f && traps < 2) return (HGF.TrapSet, "Piéger le terrain");
-        if (food == 0) return (HGF.HasFood, "Faire des provisions");
-        if (water == 0) return (HGF.HasWater, "Faire des réserves d'eau");
-        var prey = game.NearestEnemy(this, 60);
+        if (al != null)
+        {
+            if (al.HelpActive(game.time) && al.helpVictim != this) L.Add(("Secourir " + F(al.helpVictim), HGF.AllyHelped, 0.95f + pers.A * 0.35f + pers.Bravery * 0.3f - (1 - hpN) * 0.6f, al.helpAttacker, al.helpVictim));
+            var hurt = al.Alive.Where(m => m != this && m.hp < 55).OrderBy(m => m.hp).FirstOrDefault();
+            if (hurt && kits > 0) L.Add(("Soigner " + F(hurt), HGF.AllyHelped, 0.45f + pers.A * 0.5f + (1 - hurt.hp / 100f) * 0.4f, null, hurt));
+            var hungry = al.Alive.FirstOrDefault(m => m != this && (m.hunger > 60 || m.thirst > 70) && m.food == 0);
+            if (hungry && food > 0 && hunger < 60) L.Add(("Partager avec " + F(hungry), HGF.AllyFed, 0.35f + pers.A * 0.55f, null, hungry));
+            if (al.guard == this) L.Add(("Monter la garde", HGF.Guarding, 0.8f + pers.C * 0.2f, null, null));
+            if (Vector3.Distance(al.camp, pos) > 16 && !nearFight) L.Add(("Rejoindre le groupe", HGF.WithGroup, 0.38f + pers.E * 0.25f, null, null));
+            if (al.focus && al.focus.alive && al.focus != th && Dist(al.focus.transform.position) < 30) L.Add(("Attaque groupée sur " + F(al.focus), HGF.TargetDown, 0.5f + pers.Aggressiveness * 0.3f + (Threat - al.focus.Threat) * 0.6f + (role == "chasseur" ? 0.2f : 0), al.focus, null));
+        }
+        L.Add(("Boire", HGF.Hydrated, Sq(thirst / 100f) * 1.75f + (thirst > 72 ? 0.9f : 0), null, null));
+        L.Add(("Manger", HGF.Fed, Sq(hunger / 100f) * 1.5f + (hunger > 78 ? 0.7f : 0), null, null));
+        L.Add(("Se soigner", HGF.Healthy, Mathf.Pow(1 - hpN, 1.4f) * 1.5f + bleeding * 0.4f, null, null));
+        if (exposure > 15) L.Add(("Se réchauffer", HGF.Warm, Sq(exposure / 100f) * 1.5f, null, null));
+        L.Add(("Récupérer", HGF.Rested, Sq(1 - stamina / 100f) * 1.1f, null, null));
+        if (weapon == HGWeapon.Fists) L.Add(("Trouver une arme", HGF.Armed, 0.68f + (endgame ? 0.25f : 0) + pers.Aggressiveness * 0.1f, null, null));
+        else if ((ws & HGF.WellArmed) == 0) L.Add(("Mieux s'armer", HGF.WellArmed, 0.22f + sk.crafting * 0.35f, null, null));
+        if (food == 0) L.Add(("Faire des provisions", HGF.HasFood, 0.28f + pers.C * 0.2f + (role == "cueilleur" ? 0.25f : 0), null, null));
+        if (water == 0) L.Add(("Faire des réserves d'eau", HGF.HasWater, 0.3f + pers.C * 0.2f + (role == "cueilleur" ? 0.25f : 0) + (game.biome.id == HGBiome.DesertAride || game.biome.id == HGBiome.Volcan ? 0.2f : 0), null, null));
+        if (game.time > scoutedUntil) L.Add(("Repérer le terrain", HGF.Scouted, 0.12f + sk.tactics * 0.35f + (role == "éclaireur" ? 0.3f : 0), null, null));
+        if (traps == 0 && sk.crafting > 0.4f) L.Add(("Piéger un sentier", HGF.TrapSet, 0.18f + sk.crafting * 0.4f + (role == "trappeur" ? 0.3f : 0), null, null));
+        var prey = knownEnemy && knownEnemy.alive ? knownEnemy : game.NearestEnemy(this, endgame ? 300 : 60, endgame);
+        if (endgame) { var near = game.NearestEnemy(this, 300, true); if (near) prey = near; }
         if (prey && prey == spared && game.time < spareUntil) prey = null;
-        if (prey && (pers.Aggressiveness > 0.45f || game.alive <= 6)) { target = prey; return (HGF.TargetDown, "Chasser " + prey.tName); }
-        return (HGF.Hidden, "Se terrer");
+        if (prey && (al == null || prey.alliance != al)) L.Add(("Chasser " + F(prey), HGF.TargetDown, 0.1f + pers.Aggressiveness * 0.45f + (endgame ? 0.65f : 0) + squeeze * 0.6f + (role == "chasseur" ? 0.25f : 0) + (Threat - prey.Threat) * 0.5f, prey, null));
+        L.Add(("Se terrer", HGF.Hidden, 0.12f + pers.N * 0.1f + sk.stealth * 0.1f, null, null));
+        if (nearFight) L = L.Where(x => x.Item1.StartsWith("Fuir") || x.Item1.StartsWith("Riposter") || x.Item1.StartsWith("Éliminer") || x.Item1.StartsWith("Secourir") || x.Item1.StartsWith("Attaque groupée") || x.Item1.StartsWith("Se mettre") || x.Item1.StartsWith("Survivre") || x.Item1.StartsWith("Soigner") || x.Item1.StartsWith("Chasser") || (x.Item1 == "Boire" && thirst > 72) || (x.Item1 == "Manger" && hunger > 78)).ToList();
+        return L;
     }
 
     void Replan()
     {
+        // ne jamais interrompre un travail en cours (boire, remplir sa gourde, cueillir…) sauf combat tout proche :
+        // le replanning périodique remettait actT à 0 et ces actions ne finissaient jamais (morts de soif + tributs plantés)
+        if (actT > 0 && plan != null && planStep < plan.Count && !game.FightNear(pos, 8)) { replanT = 0.4f; return; }
+        BuildContext();
         int ws = WorldState();
-        var (goal, gname) = PickGoal(ws);
-        goalName = gname;
-        plan = HGGoap.Solve(this, ws, goal, out _);
-        if (plan != null && plan.Count > 0) PlansMade++;
+        var goals = Goals(ws).Select(x => (x.n, x.g, s: x.s + (x.n == goalName && game.time - goalSince < 12 ? 0.2f : 0), x.tg, x.ally)).OrderByDescending(x => x.s).ToList();
+        topGoals = string.Join(" · ", goals.Take(3).Select(x => $"{x.n} {x.s:0.00}"));
+        plan = null;
+        foreach (var gl in goals)
+        {
+            if ((ws & gl.g) == gl.g) continue; // déjà atteint
+            cTarget = gl.tg; cAlly = gl.ally;
+            if ((gl.g & (HGF.TargetDown | HGF.AllyHelped)) != 0 && gl.g == HGF.TargetDown && cTarget == null) continue;
+            var p = HGGoap.Solve(this, ws, gl.g, out _);
+            if (p == null || p.Count == 0) continue;
+            if (gl.n != goalName) goalSince = game.time;
+            goalName = gl.n; goalScore = gl.s; plan = p; target = cTarget ?? (gl.g == HGF.Safe || gl.g == HGF.Hidden ? target : null);
+            if (gl.g == HGF.AllyHelped && gl.tg) target = gl.tg;
+            GoalsSeen.Add(gl.n.Split(' ')[0] + (gl.n.StartsWith("Se ") || gl.n.StartsWith("Faire") || gl.n.StartsWith("Trouver") || gl.n.StartsWith("Mieux") || gl.n.StartsWith("Repérer") || gl.n.StartsWith("Piéger") || gl.n.StartsWith("Rejoindre") || gl.n.StartsWith("Monter") || gl.n.StartsWith("Attaque") ? " " + gl.n.Split(' ')[1] : ""));
+            break;
+        }
         planStep = 0; actT = 0;
-        planText = plan == null ? "(aucun plan)" : string.Join(" → ", plan.Select(p => p.name));
-        if (plan == null || plan.Count == 0) { actionName = "Observer"; plan = null; }
+        if (plan == null) { goalName = "Explorer"; goalScore = 0; planText = "Se repositionner"; plan = new List<HGAction> { Reposition }; }
+        else { planText = string.Join(" → ", plan.Select(p => p.name)); PlanCount++; PlanLenSum += plan.Count; MaxPlanLen = Mathf.Max(MaxPlanLen, plan.Count); PlansMade++; }
     }
+    static readonly HGAction Reposition = new HGAction { name = "Se repositionner" };
 
-    /// Doit-il courir ? (fuite, poursuite, ruée sur la Corne, zone qui se referme) — jamais quand il est épuisé.
     bool WantRun()
     {
         if (exhausted) return false;
         if (fleeT > 0) return true;
-        if (goalName.StartsWith("Fuir") || goalName.StartsWith("Éliminer") || goalName.StartsWith("Riposter") || goalName.StartsWith("Survivre")) return true;
-        if (goalName.StartsWith("Chasser") && target && Vector3.Distance(transform.position, target.transform.position) < 14) return true;
+        if (goalName.StartsWith("Fuir") || goalName.StartsWith("Riposter") || goalName.StartsWith("Éliminer") || goalName.StartsWith("Secourir") || goalName.StartsWith("Attaque groupée") || goalName.StartsWith("Survivre") || goalName.StartsWith("Se mettre")) return true;
+        if (goalName.StartsWith("Chasser") && target && Dist(target.transform.position) < 14) return true;
+        if (actionName == "Prendre à revers" || actionName == "Attirer dans le piège" || actionName == "Se repositionner" && game.FightNear(pos, 15)) return true;
         if (actionName.StartsWith("Piller") && game.time < 40) return true;
-        if (!game.InZone(transform.position, 0)) return true;
+        if (!game.InZone(pos, 0)) return true;
         return false;
     }
 
@@ -268,21 +280,19 @@ public class HGTribute : MonoBehaviour
         if (!alive) { DeathFall(Time.deltaTime); return; }
         if (!game.running) return;
         float dt = Time.deltaTime; float day = dt / game.dayLength;
-        // besoins
-        float heat = game.biome.id == HGBiome.DesertAride || game.biome.id == HGBiome.Volcan ? 2f : 1f;
-        hunger = Mathf.Min(100, hunger + day * 55 * (1.2f - sk.survival * 0.4f) * (running ? 1.15f : 1));
-        thirst = Mathf.Min(100, thirst + day * 75 * heat * (1.2f - sk.survival * 0.4f) * (running ? 1.2f : 1));
-        if (game.biome.id == HGBiome.ToundraGelee) exposure = Mathf.Min(100, exposure + day * 60 * (1.1f - sk.survival * 0.5f) * (running ? 0.6f : 1));
+        float heat = game.biome.id == HGBiome.DesertAride || game.biome.id == HGBiome.Volcan ? 1.35f : 1f;
+        hunger = Mathf.Min(100, hunger + day * 38 * (1.2f - sk.survival * 0.4f) * (running ? 1.15f : 1));
+        thirst = Mathf.Min(100, thirst + day * 48 * heat * (1.2f - sk.survival * 0.4f) * (running ? 1.2f : 1));
+        if (game.biome.id == HGBiome.ToundraGelee) exposure = Mathf.Min(100, exposure + day * 30 * (1.1f - sk.survival * 0.5f) * (running ? 0.6f : 1) * (hidden && cover != null ? 0.5f : 1));
         if (game.biome.id == HGBiome.Volcan && Random.value < dt * 0.02f) Hurt(3, null, "brûlures (cendres)");
-        if (hunger >= 100) Hurt(dt * 1.5f, null, "famine");
-        if (thirst >= 100) Hurt(dt * 2.5f, null, "déshydratation");
+        if (hunger >= 100) Hurt(dt * 0.8f, null, "famine");
+        if (thirst >= 100) Hurt(dt * 1.2f, null, "déshydratation");
         if (exposure >= 100) Hurt(dt * 2f, null, "hypothermie");
         if (bleeding > 0) { Hurt(dt * bleeding, null, "hémorragie"); bleeding = Mathf.Max(0, bleeding - dt * 0.05f * (1 + sk.survival)); }
-        if (!game.InZone(transform.position, 0)) Hurt(dt * game.zoneDps, null, "champ de force");
-        // stamina : la course et le combat vident, la marche et le repos rechargent (compétences Endurance / Agilité)
+        if (!game.InZone(pos, 0)) Hurt(dt * game.zoneDps, null, "champ de force");
         if (running && vel > 0.5f) stamina -= dt * 9f * (1.35f - sk.stamina);
         else if (vel > 0.2f) stamina += dt * 2.5f * (0.5f + sk.stamina);
-        else stamina += dt * (actionName == "Se reposer au camp" || hidden ? 12f : 7f) * (0.5f + sk.stamina);
+        else stamina += dt * (actionName == "Se reposer à l'abri" || hidden ? 12f : 7f) * (0.5f + sk.stamina);
         stamina = Mathf.Clamp(stamina, 0, 100);
         if (stamina < 8) exhausted = true; else if (stamina > 35) exhausted = false;
         if (running && vel > 0.5f) { MinStaminaRunning = Mathf.Min(MinStaminaRunning, stamina); minStam = Mathf.Min(minStam, stamina); }
@@ -290,9 +300,8 @@ public class HGTribute : MonoBehaviour
         morale = Mathf.Clamp(morale + (alliance != null ? dt * 0.3f : -dt * 0.15f * pers.N), 0, 100);
         if (!alive) return;
         attackCd -= dt; fleeT -= dt;
-        // impact du coup en cours
+        if (cover != null && Dist(cover.pos) > 3) { cover.users.Remove(this); cover = null; }
         if (pendT >= 0) { pendT -= dt; if (pendT < 0) Impact(); }
-        // sonné / au sol : pas d'action
         if (knockT > 0)
         {
             knockT -= dt; vel = 0;
@@ -300,71 +309,211 @@ public class HGTribute : MonoBehaviour
             if (knockT <= 0) Play("Idle");
             Recoil(dt); return;
         }
-        if (stunT > 0)
-        {
-            stunT -= dt; vel = Mathf.MoveTowards(vel, 0, dt * 8);
-            if (lastAttacker) Face(lastAttacker.transform.position, dt, 540);
-            Recoil(dt); return;
-        }
+        if (stunT > 0) { stunT -= dt; vel = Mathf.MoveTowards(vel, 0, dt * 8); if (lastAttacker) Face(lastAttacker.transform.position, dt, 540); Recoil(dt); return; }
         Recoil(dt);
         replanT -= dt;
-        if (replanT <= 0 || plan == null) { replanT = 1.2f + Random.value; Replan(); }
+        if (replanT <= 0 || plan == null || planStep >= plan.Count) { replanT = 1.1f + Random.value * 0.6f; Replan(); }
         running = WantRun();
         if (plan != null && planStep < plan.Count) Execute(plan[planStep], dt);
-        Move(dt);
+        CombatFootwork();
+        Move(dt); Snap();
         game.CheckTraps(this);
+        // jamais planté à regarder un combat : mesure + repositionnement forcé
+        bool near = game.FightNear(pos, 15);
+        bool engaged = target && target.alive && Dist(target.transform.position) < (weapon.ranged ? weapon.range : weapon.range + 0.6f) && (attackCd > 0 || pendT >= 0 || actionName.StartsWith("Att") || actionName.StartsWith("Secourir") || actionName == "Tirer à l'arc" || actionName == "Se repositionner" || actionName == "Tendre une embuscade");
+        bool moving = path.Count > 0 && pathIdx < path.Count; // en route (accélère ou tourne vers le prochain point)
+        bool busy = engaged || moving || vel > 0.25f || pendT >= 0 || stunT > 0 || knockT > 0 || (hidden && cover != null) || actT > 0 || curAnim == "Punch" || curAnim == "Shoot_OneHanded";
+        if (near && !busy) { idleT += dt; if (idleT > 0.15f) { IdleNearFight += dt; IdleBy.TryGetValue(actionName, out var q); IdleBy[actionName] = q + dt; } if (idleT > 0.15f) { if (game.time - lastIdleLog > 6 && IdleLogs < 60) { lastIdleLog = game.time; IdleLogs++; Debug.Log($"[HGIDLE] {tName} act={actionName} plan={planText} step={planStep} path={path.Count}/{pathIdx} dest={Dist(dest):0.0} vel={vel:0.00} cd={attackCd:0.0} tgt={(target ? Dist(target.transform.position).ToString("0.0") : "-")} hid={hidden} actT={actT:0.0} anim={curAnim} goal={goalName}"); } plan = new List<HGAction> { Reposition }; planStep = 0; actT = 0; Repositions++; idleT = 0; replanT = Mathf.Max(replanT, 1.2f); } }
+        else idleT = 0;
+    }
+
+    /// Près d'un combat, un tribut sans déplacement en cours ne reste jamais planté : il tourne autour de son adversaire
+    /// (garde haute, cherche l'ouverture) ou s'écarte du combat en biais, le temps que son plan reprenne la main.
+    void CombatFootwork()
+    {
+        if (actT > 0 || pendT >= 0 || (hidden && cover != null) || (path.Count > 0 && pathIdx < path.Count)) return;
+        if (!game.FightNear(pos, 15)) return;
+        var foe = target && target.alive && Dist(target.transform.position) < 8 ? target : cThreat && cThreat.alive && Dist(cThreat.transform.position) < 8 ? cThreat : null;
+        if (foe && fleeT <= 0 && (alliance == null || foe.alliance != alliance) && !(foe == spared && game.time < spareUntil) && Dist(foe.transform.position) < weapon.range + 0.6f && attackCd <= 0.35f)
+        { target = foe; Fight(foe, Time.deltaTime, false); if (path.Count > 0 || pendT >= 0) return; } // adversaire à portée : on frappe au lieu de regarder
+        Vector3 sp;
+        if (foe && fleeT <= 0)
+        {
+            var off = pos - foe.transform.position; off.y = 0; if (off.sqrMagnitude < 0.01f) off = -transform.forward;
+            sp = foe.transform.position + Quaternion.Euler(0, strafeDir * 70, 0) * off.normalized * Mathf.Clamp(off.magnitude, Mathf.Max(1.2f, weapon.range), 3f);
+        }
+        else
+        {
+            var aw = pos - game.NearestFight(pos); aw.y = 0; if (aw.sqrMagnitude < 0.01f) aw = transform.forward;
+            sp = pos + Quaternion.Euler(0, strafeDir * 30, 0) * aw.normalized * 4;
+        }
+        if (Random.value < 0.02f) strafeDir = -strafeDir;
+        dest = sp; path = new List<Vector3> { sp }; pathIdx = 0; Footwork++;
     }
 
     void Recoil(float dt)
     {
         if (knockVel.sqrMagnitude > 0.0001f) { transform.position += knockVel * dt; knockVel = Vector3.MoveTowards(knockVel, Vector3.zero, dt * 6); }
         if (sideStepT > 0) { sideStepT -= dt; transform.position += sideStepV * dt; }
+        Snap();
     }
+    void Snap() { var p = transform.position; p.y = HGArena.H(p.x, p.z); transform.position = p; }
 
     void StepDone() { planStep++; actT = 0; path.Clear(); if (plan != null && planStep >= plan.Count) replanT = 0; }
+    void Fail() { plan = null; replanT = 0; actT = 0; path.Clear(); }
 
     void Execute(HGAction a, float dt)
     {
+        if (a != curAction) { curAction = a; ambushWait = 0; }
         actionName = a.name; ActionsSeen.Add(a.name);
-        hidden = a.name == "Se cacher" || a.name == "Tendre une embuscade" ? hidden : false;
+        bool keepHidden = a.name == "Se cacher" || a.name == "Tendre une embuscade" || a.name == "Semer son poursuivant" || a.name == "Se reposer à l'abri" || a.name == "Panser ses plaies";
+        if (!keepHidden) hidden = false;
+        var al = alliance;
         switch (a.name)
         {
-            case "Rejoindre la zone": GoTo(game.zoneCenter + (transform.position - game.zoneCenter).normalized * game.zoneRadius * 0.4f); if (game.InZone(transform.position, 3)) StepDone(); break;
+            case "Rejoindre la zone":
+                { float m = Mathf.Min(3, game.zoneRadius * 0.4f); var zt = Dist(cZone) < 1f ? game.zoneCenter : cZone; GoTo(zt); if (game.InZone(pos, m)) StepDone(); else if (Arrived(0.5f)) { cZone = game.zoneCenter; path.Clear(); } }
+                break;
             case "Piller la Corne d'abondance":
-                GoTo(game.cornucopia + (transform.position - game.cornucopia).normalized * 2.2f);
-                if (Arrived(2.8f)) { Work(1.2f, () => { game.LootCornucopia(this); }); }
+                if (!game.cornucopiaOpen) { Fail(); break; }
+                GoTo(game.cornucopia + (pos - game.cornucopia).normalized * 2.2f);
+                if (Arrived(2.8f)) Work(1.2f, () => game.LootCornucopia(this));
                 break;
             case "Fouiller une caisse":
-            case "Fouiller du matériel":
-                { var c = game.NearestCrate(transform.position); if (c == null) { StepDone(); break; } GoTo(c.pos); if (Arrived(1.6f)) Work(1.5f, () => game.OpenCrate(this, c)); }
+                { var c = game.NearestCrate(pos); if (c == null) { Fail(); break; } GoTo(c.pos); if (Arrived(1.6f)) Work(1.5f, () => game.OpenCrate(this, c)); }
                 break;
-            case "Cueillir des baies":
-                { var f = game.NearestForage(transform.position); GoTo(f); if (Arrived(1.6f)) Work(2f, () => { food += 1 + (Random.value < sk.survival ? 1 : 0); }); }
+            case "Fouiller un cadavre":
+                { var c = cCorpse; if (c == null || c.looted) { Fail(); break; } GoTo(c.transform.position); if (Arrived(1.6f)) Work(1.5f, () => { c.looted = true; food += c.food + 1; water += c.water; kits += c.kits + 1; c.food = c.water = c.kits = 0; if (c.weapon.dmg > weapon.dmg) Equip(c.weapon); game.Feed($"{tName} fouille le corps de {c.tName}."); }); }
                 break;
-            case "Remplir sa gourde":
-                { var w = game.NearestWater(transform.position); GoTo(w); if (Arrived(2.5f)) Work(2f, () => { water += 1 + (Random.value < sk.survival ? 1 : 0); }); }
+            case "Ramasser du bois": if (!cWood.HasValue) { Fail(); break; } GoTo(cWood.Value + (pos - cWood.Value).normalized * 1.2f); if (Arrived(1.8f)) Work(2f, () => wood++); break;
+            case "Ramasser des pierres": if (!cStone.HasValue) { Fail(); break; } GoTo(cStone.Value + (pos - cStone.Value).normalized * 1.3f); if (Arrived(1.9f)) Work(1.8f, () => stone++); break;
+            case "Tailler une lance": path.Clear(); Work(3.6f - 2f * sk.crafting, () => { wood--; stone--; Crafts++; var w = HGWeapon.All.First(x => x.name == "Lance"); if (w.dmg > weapon.dmg || weapon.ranged) Equip(w); game.Feed($"{tName} taille une lance avec du bois et une pierre."); }); break;
+            case "Fabriquer un arc": path.Clear(); Work(4.5f - 2f * sk.crafting, () => { wood--; kits--; Crafts++; Equip(HGWeapon.All.First(x => x.ranged)); game.Feed($"{tName} fabrique un arc."); }); break;
+            case "Cueillir des baies": GoTo(cForage); if (Arrived(1.6f)) Work(2f, () => { food += 1 + (Random.value < sk.survival ? 1 : 0); }); break;
+            case "Remplir sa gourde": GoTo(cWater); if (Arrived(2.6f)) Work(2f, () => { water += 1 + (Random.value < sk.survival ? 1 : 0); }); break;
+            case "Voler des provisions":
+                {
+                    var v = cVictim; if (v == null || !v.alive) { Fail(); break; }
+                    GoTo(v.transform.position);
+                    if (Dist(v.transform.position) < 1.5f)
+                    {
+                        if (Random.value < 0.35f + 0.5f * sk.stealth - 0.3f * v.sk.tactics) { if (v.food > 0) { v.food--; food++; } if (v.water > 0) { v.water--; water++; } Steals++; game.Feed($"{tName} vole discrètement les provisions de {v.tName} !"); StepDone(); }
+                        else { v.target = this; v.lastAttacker = this; v.replanT = 0; game.Feed($"{v.tName} surprend {tName} en train de le voler !"); Fail(); }
+                    }
+                }
+                break;
+            case "Manger" when game.FightNear(pos, 10) && actT <= 0:
+            case "Boire" when game.FightNear(pos, 10) && actT <= 0:
+            case "Se soigner" when game.FightNear(pos, 10) && actT <= 0:
+                { var fp = game.NearestFight(pos); var aw = pos - fp; aw.y = 0; if (aw.sqrMagnitude < 0.01f) aw = transform.forward; var sp = pos + aw.normalized * 6; dest = sp; path = new List<Vector3> { sp }; pathIdx = 0; running = !exhausted; }
                 break;
             case "Manger": Work(1f, () => { food--; hunger = Mathf.Max(0, hunger - 60); }); break;
             case "Boire": Work(0.8f, () => { water--; thirst = Mathf.Max(0, thirst - 70); }); break;
-            case "Se soigner": Work(2f, () => { kits--; hp = Mathf.Min(100, hp + 35 + 25 * sk.survival); bleeding = 0; game.Feed($"{tName} se soigne avec un kit médical."); }); break;
-            case "Se reposer au camp": path.Clear(); Play("Sit"); actT += dt; hp = Mathf.Min(100, hp + dt * 1.5f); if (actT > 6) { Play("StandUp", true); StepDone(); } break;
-            case "Faire un feu": Work(2.5f, () => { exposure = Mathf.Max(0, exposure - 70); game.SpawnFire(transform.position + transform.forward); }); break;
-            case "Se cacher":
-                if (fleeT > 0 && fleeFrom && fleeFrom.alive)
+            case "Se soigner": Work(2f, () => { kits--; hp = Mathf.Min(100, hp + 35 + 25 * sk.survival); bleeding = 0; }); break;
+            case "Panser ses plaies": path.Clear(); hidden = cover != null; Work(4f, () => { hp = Mathf.Min(100, hp + 15 + 10 * sk.survival); bleeding = 0; }); break;
+            case "Gagner un abri":
                 {
-                    var away = transform.position - fleeFrom.transform.position; away.y = 0;
-                    GoTo(transform.position + away.normalized * 10 + (game.zoneCenter - transform.position).normalized * 3);
-                    break;
+                    var c = cCover; if (c == null || !c.Free(this)) { Fail(); break; }
+                    GoTo(c.pos); if (Arrived(1.2f)) { cover = c; if (!c.users.Contains(this)) c.users.Add(this); StepDone(); }
                 }
-                { var hpos = game.NearestCover(transform.position); GoTo(hpos); if (Arrived(1.5f)) { hidden = true; path.Clear(); Play("Sit"); actT += dt; if (actT > 3) StepDone(); } }
                 break;
-            case "Poser un piège": Work(2f, () => { kits--; traps++; game.PlaceTrap(this, transform.position + transform.forward * 1.2f); }); break;
+            case "Se cacher": path.Clear(); if (cover == null) { Fail(); break; } hidden = true; Play("Sit"); actT += dt; if (actT > 2.2f) { CoverUses++; StepDone(); } break;
+            case "Semer son poursuivant":
+                path.Clear(); hidden = true; actT += dt;
+                if (actT > 2.5f) { if (cThreat == null || !cThreat.alive || !game.CanSee(cThreat, this, cThreat.VisionRange)) StepDone(); else { fleeFrom = cThreat; fleeT = 4; hidden = false; Fail(); } }
+                break;
+            case "Se reposer à l'abri": path.Clear(); hidden = cover != null && cover.conc >= 0.5f; Play("Sit"); actT += dt; hp = Mathf.Min(100, hp + dt * 1.5f); if (actT > 5) { Play("StandUp", true); StepDone(); } break;
+            case "Faire un feu": Work(2.5f, () => { wood--; exposure = Mathf.Max(0, exposure - 70); game.SpawnFire(pos + transform.forward); }); break;
+            case "Repérer depuis les hauteurs":
+                if (!cHigh.HasValue) { Fail(); break; }
+                GoTo(cHigh.Value); if (Arrived(2f)) Work(1.6f, () => { scoutedUntil = game.time + 45; Scouts++; knownEnemy = game.NearestEnemy(this, VisionRange + 25); if (knownEnemy && Random.value < 0.4f) game.Feed($"{tName} repère {knownEnemy.tName} depuis les hauteurs."); });
+                break;
+            case "Poser un piège sur un sentier": GoTo(cTrapSpot); if (Arrived(1.5f)) Work(2f, () => { kits--; traps++; game.PlaceTrap(this, pos + transform.forward * 1.0f); }); break;
+            case "Attirer dans le piège":
+                {
+                    var tr = MyTrap(); var tg = cTarget; if (tr == null || tg == null || !tg.alive) { Fail(); break; }
+                    var spot = tr.pos + (tr.pos - tg.transform.position).normalized * 2.5f; GoTo(spot);
+                    if (Arrived(1.2f)) { Face(tg.transform.position, dt, 400); tg.target = this; tg.lastAttacker = this; tg.replanT = 0; luredUntil = game.time + 8; Lures++; if (Random.value < 0.5f) game.Feed($"{tName} nargue {tg.tName} pour l'attirer dans son piège."); StepDone(); }
+                }
+                break;
             case "Tendre une embuscade":
+                if (target == null || !target.alive) { Fail(); break; }
+                if (hidden && Dist(target.transform.position) > 6 && ambushWait < 6) { ambushWait += dt; path.Clear(); Face(target.transform.position, dt, 120); break; }
+                Fight(target, dt, true); if (target == null || !target.alive) StepDone();
+                break;
+            case "Prendre à revers":
+                {
+                    var tg = target; var mate = FlankPartner(); if (tg == null || !tg.alive) { Fail(); break; }
+                    if (mate == null) { StepDone(); break; }
+                    var side = (tg.transform.position - mate.transform.position); side.y = 0; var spot = tg.transform.position + side.normalized * weapon.range * 0.75f;
+                    dest = spot; path = new List<Vector3> { spot }; pathIdx = 0;
+                    if (Dist(spot) < 0.7f) { flankedUntil = game.time + 5; Flanks++; StepDone(); }
+                }
+                break;
+            case "Secourir un allié":
+            case "Secourir à mains nues":
+                if (al == null || !al.HelpActive(game.time)) { if (target && target.alive && Dist(target.transform.position) < 6) { Fight(target, dt, false); break; } Fail(); break; }
+                target = al.helpAttacker;
+                if (Dist(target.transform.position) < weapon.range + 0.3f && actT == 0) { actT = 0.0001f; Rescues++; if (Random.value < 0.5f) game.Feed($"{tName} vole au secours de {al.helpVictim.tName} !"); }
+                Fight(target, dt, false); if (!target || !target.alive) StepDone();
+                break;
+            case "Attaque surprise":
+            case "Attaque coordonnée":
+            case "Tirer à l'arc":
             case "Attaquer":
             case "Attaquer à mains nues":
-                if (target == null || !target.alive || (target == spared && game.time < spareUntil)) { target = game.NearestEnemy(this, 30); if (target == spared && game.time < spareUntil) target = null; if (target == null) { StepDone(); break; } }
-                Fight(target, dt, a.name == "Tendre une embuscade");
+                if (target == null || !target.alive || (target == spared && game.time < spareUntil)) { Fail(); break; }
+                Fight(target, dt, a.name == "Attaque surprise");
                 if (target == null || !target.alive) StepDone();
+                break;
+            case "Fuir":
+                {
+                    var th = cThreat ?? fleeFrom; if (th == null || !th.alive) { StepDone(); break; }
+                    var away = pos - th.transform.position; away.y = 0; if (away.sqrMagnitude < 0.01f) away = transform.forward;
+                    var spot = pos + away.normalized * 12 + (game.zoneCenter - pos).normalized * 4;
+                    if (cCover != null && Vector3.Dot(cCover.pos - pos, away) > 0 && Dist(cCover.pos) > 2) spot = cCover.pos;
+                    GoTo(spot); float dth = Dist(th.transform.position); if (dth > 18 || (Arrived(1.2f) && dth > 8)) StepDone();
+                }
+                break;
+            case "Appeler à l'aide":
+                { lastCallT = game.time; AllyCalls++; if (al != null) al.RequestHelp(this, cThreat ?? lastAttacker, game.time); game.Feed($"{tName} appelle ses alliés à l'aide !"); StepDone(); } // crié en courant, sans s'arrêter
+                break;
+            case "Partager des vivres":
+                {
+                    var m = cAlly; if (m == null || !m.alive || food == 0) { Fail(); break; }
+                    GoTo(m.transform.position); if (Dist(m.transform.position) < 1.8f) Work(0.8f, () => { food--; m.food++; Shares++; game.Feed($"{tName} partage sa nourriture avec {m.tName}."); });
+                }
+                break;
+            case "Soigner un allié":
+                {
+                    var m = cAlly; if (m == null || !m.alive || kits == 0) { Fail(); break; }
+                    GoTo(m.transform.position); if (Dist(m.transform.position) < 1.8f) Work(2f, () => { kits--; m.hp = Mathf.Min(100, m.hp + 30); m.bleeding = 0; AllyHeals++; game.Feed($"{tName} soigne son allié {m.tName}."); });
+                }
+                break;
+            case "Monter la garde":
+                {
+                    if (al == null) { Fail(); break; }
+                    actT += dt;
+                    float ang = game.time * 0.6f + index; var spot = al.camp + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 4f;
+                    if (Dist(spot) > 1f) { dest = spot; path = new List<Vector3> { spot }; pathIdx = 0; }
+                    var e = game.NearestEnemy(this, VisionRange);
+                    if (e && Vector3.Distance(e.transform.position, al.camp) < 20) { al.RequestHelp(this, e, game.time); target = e; game.Feed($"{tName} donne l'alerte : {e.tName} approche du camp !"); GuardShifts++; StepDone(); break; }
+                    if (actT > 9) { GuardShifts++; StepDone(); }
+                }
+                break;
+            case "Rejoindre le groupe": if (al == null) { Fail(); break; } GoTo(al.camp); if (Arrived(4f)) StepDone(); break;
+            case "Se repositionner":
+                {
+                    actionName = "Se repositionner";
+                    var fp = game.NearestFight(pos);
+                    var ally = al?.Alive.FirstOrDefault(m => m != this && m.target && m.target.alive && Vector3.Distance(m.transform.position, fp) < 6);
+                    if (ally && weapon != HGWeapon.Fists || ally && hp > 50) { target = ally.target; Fight(target, dt, false); if (!target || !target.alive) StepDone(); break; }
+                    if (target && target.alive && Dist(target.transform.position) < 8) { Fight(target, dt, false); break; }
+                    var away = pos - fp; away.y = 0; if (away.sqrMagnitude < 0.01f) away = Random.insideUnitSphere;
+                    var c = game.BestCover(this, null);
+                    var spot = c != null && Vector3.Dot(c.pos - fp, away) > 0 ? c.pos : pos + away.normalized * 8;
+                    GoTo(spot); actT += dt; if (Arrived(1.3f) || actT > 6) { if (c != null && Dist(c.pos) < 1.5f) cover = c; StepDone(); }
+                }
                 break;
             default: StepDone(); break;
         }
@@ -382,9 +531,13 @@ public class HGTribute : MonoBehaviour
     public void GoTo(Vector3 p, bool run = false)
     {
         p.y = 0;
-        if (path.Count > 0 && (p - dest).sqrMagnitude < 1f) return;
+        float tol = (p - transform.position).sqrMagnitude > 64 ? 6.25f : 1f; // cible mobile lointaine : on garde le chemin
+        if (path.Count > 0 && pathIdx < path.Count && (p - dest).sqrMagnitude < tol) return; // chemin fini mais pas arrivé : on recalcule (sinon tribut planté)
         dest = p; pathIdx = 0;
-        path = Nav.Ready && (p - transform.position).sqrMagnitude > 9 ? Nav.FindPath(transform.position, p) : new List<Vector3> { p };
+        path = Nav.Ready && (p - transform.position).sqrMagnitude > 9 ? Nav.FindPath(transform.position, p) : null;
+        if (path == null || path.Count == 0) path = new List<Vector3> { p }; // cible hors grille : ligne droite plutôt que rester planté
+        // le 1er point du chemin est souvent la cellule où l'on se trouve : le sauter évite de freiner à 0 à chaque recalcul
+        while (path.Count > 1) { var d0 = path[0] - transform.position; d0.y = 0; if (d0.magnitude < 0.7f) path.RemoveAt(0); else break; }
     }
 
     void Face(Vector3 p, float dt, float degPerSec)
@@ -401,12 +554,13 @@ public class HGTribute : MonoBehaviour
         {
             var to = path[pathIdx]; to.y = transform.position.y;
             var d = to - transform.position; d.y = 0;
-            if (d.magnitude < 0.4f) { pathIdx++; }
+            if (d.magnitude < (pathIdx == path.Count - 1 ? 0.2f : 0.4f)) { pathIdx++; }
             else
             {
                 dir = d.normalized;
                 float remain = d.magnitude; for (int i = pathIdx + 1; i < path.Count; i++) remain += Vector3.Distance(path[i - 1], path[i]);
                 want = Speed;
+                { var ah = transform.position + dir * 0.5f; float grade = (HGArena.H(ah.x, ah.z) - transform.position.y) / 0.5f; want *= Mathf.Clamp(1 - grade * 0.9f, 0.55f, 1.15f); if (grade > 0.1f && vel > 0.3f) stamina = Mathf.Max(0, stamina - dt * grade * 5f); }
                 want = Mathf.Min(want, Mathf.Sqrt(2 * 5f * Mathf.Max(0, remain - 0.3f)) + 0.3f); // freinage à l'arrivée
                 float ang = Vector3.Angle(transform.forward, dir);
                 if (ang > 50) want *= Mathf.Lerp(1, 0.25f, Mathf.InverseLerp(50, 150, ang)); // on ralentit pour tourner
@@ -427,7 +581,7 @@ public class HGTribute : MonoBehaviour
         {
             if (curAnim == "Walk") Play("Idle", false, 0.25f);
             else if (curAnim == "Idle") anim.speed = idleMul * (Tired ? 0.75f : 1);
-            if (actionName != "Se reposer au camp" && !hidden && attackCd < 0.2f && actT <= 0 && curAnim != "Idle" && curAnim != "RecieveHit" && curAnim != "StandUp" && curAnim != "SitDown" && curAnim != "Punch" && curAnim != "Shoot_OneHanded") Play("Idle", false, 0.3f);
+            if (actionName != "Se reposer à l'abri" && !hidden && attackCd < 0.2f && actT <= 0 && curAnim != "Idle" && curAnim != "RecieveHit" && curAnim != "StandUp" && curAnim != "SitDown" && curAnim != "Punch" && curAnim != "Shoot_OneHanded") Play("Idle", false, 0.3f);
         }
         else
         {
@@ -472,12 +626,22 @@ public class HGTribute : MonoBehaviour
         if (pendT >= 0) { Face(t.transform.position, dt, 400); path.Clear(); return; }
         if (dist > range * 0.8f)
         {
-            if (dist < 4f) { dest = t.transform.position; path = new List<Vector3> { t.transform.position + -to.normalized * range * 0.6f }; pathIdx = 0; }
+            if (dist < 4f) { dest = t.transform.position; path = new List<Vector3> { t.transform.position + -to.normalized * range * 0.5f }; pathIdx = 0; }
             else GoTo(t.transform.position, true);
             return;
         }
-        path.Clear();
+        game.ReportFight(transform.position);
+        if (alliance != null && (alliance.focus == null || !alliance.focus.alive)) alliance.focus = t;
         Face(t.transform.position, dt, 540);
+        if (attackCd > 0.35f && pendT < 0)
+        {
+            // pas de statue pendant la recharge : on tourne autour de la cible / on cherche l'angle
+            var off = Quaternion.Euler(0, strafeDir * 40, 0) * (-to.normalized) * Mathf.Max(0.6f, range * 0.75f);
+            var sp = t.transform.position + off; dest = sp; path = new List<Vector3> { sp }; pathIdx = 0;
+            if (Random.value < dt * 0.4f) strafeDir = -strafeDir;
+            return;
+        }
+        path.Clear();
         if (attackCd > 0) return;
         if (Vector3.Angle(transform.forward, to) > 25) return; // pas de coup de côté
         // anticipe : ne frappe que si la cible sera encore à portée à l'impact
@@ -497,6 +661,7 @@ public class HGTribute : MonoBehaviour
     {
         var t = pendTarget; pendTarget = null; pendT = -1;
         if (!t || !t.alive || !alive) return;
+        game.ReportFight(transform.position);
         var to = t.transform.position - transform.position; to.y = 0;
         float dist = to.magnitude, ang = Vector3.Angle(transform.forward, to);
         if (!weapon.ranged && (dist > weapon.range + 0.05f || ang > 50)) { Whiffs++; return; } // coup dans le vide : la cible a bougé
@@ -505,7 +670,7 @@ public class HGTribute : MonoBehaviour
         if (t.stunT > 0 || t.Down) acc += 0.25f;
         if (Random.value < acc)
         {
-            float dmg = weapon.dmg * (weapon.ranged ? 1.3f : 1.7f) * (0.6f + (weapon.ranged ? sk.ranged : sk.melee)) * (pendAmbush ? 1.5f : 1);
+            float dmg = weapon.dmg * (weapon.ranged ? 1.8f : 2.4f) * (0.6f + (weapon.ranged ? sk.ranged : sk.melee)) * (pendAmbush ? 1.5f : 1);
             if (Random.value < 0.25f * sk.melee && !weapon.ranged) t.bleeding += 0.6f;
             if (!weapon.ranged)
             {
@@ -560,9 +725,9 @@ public class HGTribute : MonoBehaviour
             if (Random.value < 0.3f) game.Feed($"{tName} prend la fuite devant {by.tName} !");
             return;
         }
-        if (alliance != null && pers.E > 0.45f && game.time - lastCallT > 8)
+        if (alliance != null && pers.E > 0.3f && game.time - lastCallT > 8)
         {
-            lastCallT = game.time; AllyCalls++;
+            lastCallT = game.time; AllyCalls++; alliance.RequestHelp(this, by, game.time);
             foreach (var m in alliance.members) if (m != this && m.alive && Vector3.Distance(m.transform.position, transform.position) < 25) { m.target = by; m.lastAttacker = by; m.replanT = 0; }
             game.Feed($"{tName} appelle ses alliés à l'aide contre {by.tName} !");
         }
@@ -599,26 +764,22 @@ public class HGTribute : MonoBehaviour
     {
         if (Down) return "À terre !";
         if (stunT > 0) return "Touché !";
-        if (fleeT > 0 && fleeFrom) return "Fuit " + fleeFrom.tName.Split(' ')[0];
+        if (fleeT > 0 && fleeFrom) return "Fuit " + F(fleeFrom);
         if (exhausted) return "Épuisé";
         switch (actionName)
         {
-            case "Attaquer": case "Attaquer à mains nues": case "Tendre une embuscade":
-                if (target && Vector3.Distance(target.transform.position, transform.position) < 3) return "Combat " + target.tName.Split(' ')[0];
-                return (running ? "Chasse " : "Traque ") + (target ? target.tName.Split(' ')[0] : "");
-            case "Boire": return "Boit"; case "Manger": return "Mange"; case "Se soigner": return "Se soigne";
-            case "Remplir sa gourde": return "Va à l'eau"; case "Cueillir des baies": return "Cueille";
-            case "Piller la Corne d'abondance": return "Pille la Corne"; case "Fouiller une caisse": case "Fouiller du matériel": return "Fouille";
-            case "Se cacher": return hidden ? "Caché" : "Se cache"; case "Se reposer au camp": return "Se repose";
-            case "Faire un feu": return "Fait un feu"; case "Poser un piège": return "Pose un piège"; case "Rejoindre la zone": return "Rejoint la zone";
+            case "Attaquer": case "Attaquer à mains nues": case "Attaque surprise": case "Attaque coordonnée": case "Tirer à l'arc": case "Secourir un allié": case "Secourir à mains nues":
+                if (target && Dist(target.transform.position) < 3) return "Combat " + F(target);
+                return (running ? "Charge " : "Traque ") + (target ? F(target) : "");
+            case "Tendre une embuscade": return hidden ? "En embuscade" : "Bondit !";
+            case "Prendre à revers": return "Contourne " + (target ? F(target) : "");
+            case "Se repositionner": return "Se replace";
+            case "Se cacher": case "Semer son poursuivant": return hidden ? "Caché (" + (cover != null ? cover.kind : "?") + ")" : "Se cache";
+            case "Gagner un abri": return "Vers un abri";
+            case "Se reposer à l'abri": return "Se repose";
+            case "Monter la garde": return "Monte la garde";
+            case "Repérer depuis les hauteurs": return "Observe d'en haut";
         }
-        var al = ally; if (al) return "Allié de " + al.tName.Split(' ')[0];
-        return running ? "Court" : vel > 0.2f ? "Marche" : "Observe";
+        return actionName.Length > 22 ? actionName.Substring(0, 22) + "…" : actionName;
     }
-}
-
-public class HGAlliance
-{
-    public List<HGTribute> members = new List<HGTribute>();
-    public string Name => string.Join(" & ", members.Where(m => m.alive).Select(m => m.tName.Split(' ')[0]));
 }

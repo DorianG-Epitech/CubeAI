@@ -8,7 +8,7 @@ public static class Nav
     public static int W = 260, H = 260;
     public static Vector3 Origin = new Vector3(-65, 0, -65);
     static bool[] walk; static float[] height;
-    public static bool Ready;
+    public static bool Ready; public static float MinNormalY; // pente max praticable (0 = pas de filtre)
 
     public static void Build()
     {
@@ -23,7 +23,7 @@ public static class Nav
                 if (Physics.Raycast(new Vector3(c.x, 30, c.z), Vector3.down, out var hit, 40, Layers.GroundMask | Layers.ObstacleMask))
                 {
                     height[i] = hit.point.y;
-                    bool ground = hit.collider.gameObject.layer == Layers.Ground;
+                    bool ground = hit.collider.gameObject.layer == Layers.Ground && hit.normal.y >= MinNormalY;
                     walk[i] = ground && !Physics.CheckBox(new Vector3(c.x, hit.point.y + 1.0f, c.z), new Vector3(0.24f, 0.75f, 0.24f), Quaternion.identity, Layers.ObstacleMask);
                     if (walk[i]) n++;
                     else if ((x + z) % 7 == 0)

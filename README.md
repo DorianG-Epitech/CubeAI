@@ -165,6 +165,10 @@ Seuls les fichiers utilisés sont importés (`Assets/CubeAI/Resources/Q`, voir `
 Concepts : présentation de Warhorse Studios sur l'IA de *Kingdom Come: Deliverance II*
 (GOAP + Modular Behavior Trees). Implémentation : projet de démonstration indépendant.
 
+## v0.4.0 — Vrai GOAP, cachettes, coopération, relief
+
+Buts notés par utilité (besoins, personnalité, compétences, menaces, alliance, fin de partie), 38 actions à préconditions et coûts dynamiques (trajet réel, compétences, danger) enchaînées par A*, 7 types de cachettes (buisson, bosquet, rocher, hautes herbes, tronc, ruine, abri rocheux) avec détection en ligne de vue, groupes coordonnés (rôles, cible commune, prise à revers, secours, sentinelle, partage, soins), arène en relief (collines, ravin et rivière, terrasses, volcan) et nature dense. Plus aucun tribut spectateur d'un combat (mesuré par le smoke test). Détails : [docs/hunger_games.md](docs/hunger_games.md#v040--vrai-goap-cachettes-coopération-de-groupe-relief-et-nature).
+
 ## v0.3.0 — Mode Hunger Games
 
 Bouton « ▶ Hunger Games (F10) » dans le village (ou `-hgMode`, `-hgArena <ForetRiviere|DesertAride|ToundraGelee|RuinesJungle|Volcan>`) : 24 tributs aléatoires (Ultimate Animated Character Pack, Quaternius CC0) avec personnalité OCEAN/MBTI, 9 compétences inégales, GOAP de survie et de combat, alliances / solitaires / trahisons, 5 arènes aléatoires, zone qui rétrécit et scène des vainqueurs. Détails : [docs/hunger_games.md](docs/hunger_games.md). Test automatique : `-hgSmoke` (32 vérifications par partie, 160/160 sur les 5 arènes).

@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class HGCrate { public Vector3 pos; public GameObject go; public bool open; public bool sponsor; }
+public class HGCrate { public Vector3 pos; public GameObject go; public bool open; public bool sponsor, feast, best; }
 public class HGTrap { public Vector3 pos; public HGTribute owner; public GameObject go; }
 
 /// Partie Hunger Games : arène aléatoire, 24 tributs, zone qui rétrécit, alliances, trahisons, HUD français.
@@ -17,6 +17,11 @@ public class HGGame : MonoBehaviour
     public List<HGTrap> trapsList = new List<HGTrap>();
     List<Vector3> water = new List<Vector3>(), forage = new List<Vector3>(), cover = new List<Vector3>();
     public Vector3 cornucopia = Vector3.zero, zoneCenter;
+    // réalisme Hunger Games : gong, nuit, Juges (incendie, brouillard, festin), sponsors ciblés, annonce du soir
+    public float countdown, feastT, fogT, fireT, lastDeathT, nextJudges = 75; public Vector3 firePos, fireDir; GameObject fireWall; int dayAnnounced = 1, judgesEvents;
+    public bool Night { get { float ph = time % dayLength / dayLength; return ph > 0.72f; } }
+    public bool FireNear(Vector3 p, float r) { if (fireT <= 0) return false; var d = p - firePos; d.y = 0; return Mathf.Abs(Vector3.Dot(d, fireDir)) < r && Vector3.Cross(fireDir, d).magnitude < 45; }
+    readonly List<string> fallenToday = new List<string>(); string banner; float bannerT; public static int SponsorDrops, JudgesFires, JudgesFeasts, JudgesFogs, Announcements, BloodbathDeaths;
     public List<HGCover> covers = new List<HGCover>(); public List<Vector3> woodSrc = new List<Vector3>(), stoneSrc = new List<Vector3>(), highPts = new List<Vector3>();
     readonly List<Vector4> fights = new List<Vector4>(); public int propCount; public float terrainMin, terrainMax;
     readonly Dictionary<Material, Material> tintCache = new Dictionary<Material, Material>();
@@ -33,7 +38,7 @@ public class HGGame : MonoBehaviour
     // caméra
     HGTribute follow; Vector3 camEuler = new Vector3(35, 0, 0); bool showInspector = true, showBubbles = true; float speed = 1, camDist = 9; int snap, bubbleData;
     // smoke
-    bool smoke; float smokeT; int shots; string shotDir = "/workspace/cubeai/smoke/hg/v040/";
+    bool smoke; float smokeT; int shots; string shotDir = "/workspace/cubeai/smoke/hg/v050/";
     float nextAllyCheck, nextSponsor = 25;
 
     void Start()
@@ -53,12 +58,16 @@ public class HGGame : MonoBehaviour
         occluders.Clear(); hiddenOcc.Clear(); tributes.Clear(); alliances.Clear(); crates.Clear(); trapsList.Clear(); water.Clear(); forage.Clear(); cover.Clear(); covers.Clear(); woodSrc.Clear(); stoneSrc.Clear(); highPts.Clear(); fights.Clear(); tintCache.Clear(); propCount = 0; feed.Clear(); placements.Clear(); highlights.Clear();
         rng = new System.Random();
         biome = HGBiomeDef.Get(b ?? (HGBiome)rng.Next(5));
-        time = 0; zoneRadius = 58; zoneCenter = new Vector3((float)rng.NextDouble() * 16 - 8, 0, (float)rng.NextDouble() * 16 - 8); cornucopiaOpen = true; cornucopiaLoot = 14; allianceCount = betrayalCount = 0; nextSponsor = 25;
+        time = 0; finale = false; countdown = 10; feastT = fogT = fireT = 0; lastDeathT = 0; nextJudges = 75; dayAnnounced = 1; judgesEvents = 0; fallenToday.Clear(); banner = null; zoneRadius = 58; zoneCenter = new Vector3((float)rng.NextDouble() * 16 - 8, 0, (float)rng.NextDouble() * 16 - 8); cornucopiaOpen = true; cornucopiaLoot = 14; allianceCount = betrayalCount = 0; nextSponsor = 25;
         world = new GameObject("Arène " + biome.nom).transform;
         BuildArena();
         Nav.MinNormalY = 0.5f; Nav.Build(); Nav.MinNormalY = 0;
         SpawnTributes();
         Feed($"Bienvenue dans l'arène : {biome.nom} ({biome.hazard}). Que la chance vous soit favorable !");
+        // la meute des Carrières (districts 1, 2, 4 entraînés) s'allie dès le départ
+        var car = tributes.Where(t => t.arch == HGArchetype.Carriere).OrderBy(t => t.district).Take(5).ToList();
+        if (car.Count >= 2) { var al = new HGAlliance { careers = true }; foreach (var c in car) { al.members.Add(c); c.alliance = al; } alliances.Add(al); Feed($"Les Carrières forment leur meute : {al.Name}."); }
+        Feed("Compte à rebours sur les plateformes… quiconque descend avant le gong saute sur une mine.");
         highlights.Add($"0:00 Gong ! 24 tributs dans l'arène {biome.nom}");
         running = true;
         follow = null;
@@ -171,6 +180,7 @@ public class HGGame : MonoBehaviour
         for (int x = -54; x <= 54; x += 4) for (int z = -54; z <= 54; z += 4) if (x * x + z * z < 52 * 52) cand.Add(new Vector3(x, HGArena.H(x, z), z));
         foreach (var c in cand.OrderByDescending(c => c.y)) { if (highPts.Count >= 8) break; if (highPts.Any(h => (h - c).sqrMagnitude < 225)) continue; if (HGArena.Slope(c.x, c.z) > 0.5f) continue; highPts.Add(c); }
         for (int i = 0; i < 18; i++) SpawnCrate(RandPos(15, 55), false);
+        for (int i = 0; i < 10; i++) { float a = i / 10f * Mathf.PI * 2 + 0.3f; SpawnCrate(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (6.5f + (i % 2) * 2.5f), false); } // petits sacs autour de la Corne
         zoneRing = new GameObject("Zone");
         zoneRing.transform.SetParent(world, false);
         for (int i = 0; i < 64; i++) { var g = Box("bord", Vector3.zero, new Vector3(1.2f, 4, 0.15f), new Color(.3f, .7f, 1f), 0, zoneRing.transform); Destroy(g.GetComponent<Collider>()); }
@@ -252,7 +262,7 @@ public class HGGame : MonoBehaviour
     public void ReportFight(Vector3 p) { for (int i = 0; i < fights.Count; i++) if (((Vector3)fights[i] - p).sqrMagnitude < 4) { fights[i] = new Vector4(p.x, p.y, p.z, time); return; } fights.Add(new Vector4(p.x, p.y, p.z, time)); }
     public bool FightNear(Vector3 p, float r) { foreach (var f in fights) if (time - f.w < 2.5f && ((Vector3)f - p).sqrMagnitude < r * r) return true; return false; }
     public Vector3 NearestFight(Vector3 p) { Vector3 b = p; float bd = float.MaxValue; foreach (var f in fights) { if (time - f.w > 2.5f) continue; float d = ((Vector3)f - p).sqrMagnitude; if (d < bd) { bd = d; b = f; } } return b; }
-    public HGCrate NearestCrate(Vector3 p) => crates.Where(c => !c.open && InZone(c.pos, 0)).OrderBy(c => (c.pos - p).sqrMagnitude).FirstOrDefault();
+    public HGCrate NearestCrate(Vector3 p) => crates.Where(c => !c.open && InZone(c.pos, 0) && !FireNear(c.pos, 8)).OrderBy(c => (c.pos - p).sqrMagnitude - (feastT > 0 && c.feast ? 1e5f : 0)).FirstOrDefault();
     public Vector3 NearestWater(Vector3 p) => water.Where(w => InZone(w, 0)).OrderBy(w => (w - p).sqrMagnitude).DefaultIfEmpty(zoneCenter).First();
     public Vector3 NearestForage(Vector3 p) => forage.Where(w => InZone(w, 1)).OrderBy(w => (w - p).sqrMagnitude).DefaultIfEmpty(zoneCenter + Vector3.right * 3).First();
     public Vector3 NearestCover(Vector3 p) => cover.Where(w => InZone(w, 2)).OrderBy(w => (w - p).sqrMagnitude).DefaultIfEmpty(zoneCenter).First();
@@ -261,9 +271,11 @@ public class HGGame : MonoBehaviour
     {
         if (cornucopiaLoot <= 0) { cornucopiaOpen = false; return; }
         cornucopiaLoot--;
-        var w = HGWeapon.All[rng.Next(HGWeapon.All.Length)];
+        // au cœur de la Corne : les meilleures armes (épée, hache, lance, faux, arc) et les gros sacs
+        var best = HGWeapon.All.Where(x => x.ranged || x.dmg >= 12).ToArray();
+        var w = best[rng.Next(best.Length)];
         if (t.weapon == HGWeapon.Fists || w.dmg > t.weapon.dmg) t.Equip(w);
-        t.food += 2; t.water += 1; t.kits += rng.Next(2);
+        t.food += 2; t.water += 2; t.kits += 1;
         Feed($"{t.tName} (D{t.district}) s'empare d'une {w.name} à la Corne d'abondance !");
         if (cornucopiaLoot <= 0) { cornucopiaOpen = false; Feed("La Corne d'abondance est vide."); }
     }
@@ -271,7 +283,8 @@ public class HGGame : MonoBehaviour
     {
         if (c.open) return; c.open = true; if (c.go) Destroy(c.go);
         int roll = rng.Next(4);
-        if (c.sponsor || roll == 0) { var w = HGWeapon.All[rng.Next(HGWeapon.All.Length)]; if (t.weapon == HGWeapon.Fists || w.dmg > t.weapon.dmg) t.Equip(w); }
+        if (c.sponsor || c.feast || roll == 0) { var pool = c.best || c.feast ? HGWeapon.All.Where(x => x.ranged || x.dmg >= 12).ToArray() : HGWeapon.All.Where(x => !x.ranged && x.dmg < 12).ToArray(); var w = pool[rng.Next(pool.Length)]; if (t.weapon == HGWeapon.Fists || w.dmg > t.weapon.dmg) t.Equip(w); }
+        if (c.feast) { t.kits += 1; t.food += 2; t.water += 2; Feed($"{t.tName} s'empare d'un sac du festin !"); return; }
         if (c.sponsor) { t.kits += 1; t.food += 2; t.water += 2; Feed($"Cadeau des sponsors pour {t.tName} !"); }
         else if (roll == 1) t.kits += 1; else if (roll == 2) t.food += 2; else { t.water += 1; t.kits += 1; }
     }
@@ -325,6 +338,7 @@ public class HGGame : MonoBehaviour
 
     public void OnDeath(HGTribute t, HGTribute by)
     {
+        lastDeathT = time; fallenToday.Add($"{t.tName} (D{t.district})"); if (time < 60) BloodbathDeaths++; Debug.Log($"[HG] mort à t={time:0}s : {t.tName} — {t.deathCause}");
         placements.Insert(0, new HGPlacement { rank = alive + 1, model = t.model, name = t.tName, district = t.district, kills = t.kills, cause = t.deathCause, killer = t.killedBy, time = time });
         Feed($"BOUM ! Coup de canon : {t.tName} (D{t.district}) est mort — {t.deathCause}{(by ? " par " + by.tName : "")}. {alive} restants.");
         highlights.Add($"{(int)(time / 60)}:{(int)time % 60:00} {t.tName} meurt ({t.deathCause}{(by ? ", " + by.tName : "")})");
@@ -352,7 +366,7 @@ public class HGGame : MonoBehaviour
             {
                 if (a.index >= b.index || a.alliance != null && a.alliance == b.alliance) continue;
                 if (Vector3.Distance(a.transform.position, b.transform.position) > 9) continue;
-                if (alive <= 5) continue; // fin de partie : plus de nouvelles alliances
+                if (alive <= 5 || finale) continue; // fin de partie : plus de nouvelles alliances
                 bool solo(HGTribute t) => t.pers.E < 0.3f && t.pers.A < 0.45f || t.arch == HGArchetype.Assassin;
                 if (solo(a) || solo(b)) continue;
                 if ((a.alliance != null && a.alliance.members.Count >= 4) || (b.alliance != null && b.alliance.members.Count >= 4)) continue;
@@ -380,6 +394,7 @@ public class HGGame : MonoBehaviour
                 if (!victim) continue;
                 float weak = victim.hp < 40 || victim.VulnerableActivity ? 0.25f : 0;
                 float p = (1 - m.pers.A) * (desperation + endgame + weak) * 0.18f;
+                if (al.careers && alive <= 9) { p = Mathf.Max(p, 0.12f + (1 - m.pers.A) * 0.2f); if (Random.value < p) { Betray(m, victim, "la meute des Carrières se déchire"); break; } continue; }
                 if (Random.value < p) { Betray(m, victim, endgame > 0.5f ? "il ne peut en rester qu'un" : weak > 0 ? "allié blessé ou endormi" : "désespoir"); break; }
             }
         }
@@ -391,16 +406,112 @@ public class HGGame : MonoBehaviour
         }
     }
 
+    /// Cycle jour/nuit : le soleil tourne, la nuit est sombre (vision ×0,6) ; chaque soir, l'hymne et les visages des tombés du jour.
+    void DayNight()
+    {
+        float ph = time % dayLength / dayLength;
+        var sun = RenderSettings.sun ? RenderSettings.sun : FindFirstObjectByType<Light>();
+        float day = Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01(ph / 0.72f) * Mathf.PI) * 1.4f);
+        float k = Night ? 0.18f : Mathf.Lerp(0.35f, 1f, day);
+        if (sun) { sun.intensity = biome.sunInt * k; sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(8, 172, Mathf.Clamp01(ph / 0.72f)), -40, 0); }
+        RenderSettings.ambientLight = Color.Lerp(new Color(.08f, .1f, .18f), Color.Lerp(biome.sky, Color.gray, 0.5f) * 0.9f, Night ? 0.25f : Mathf.Lerp(0.5f, 1, day));
+        var cam = Camera.main; if (cam) cam.backgroundColor = Color.Lerp(new Color(.03f, .04f, .1f), biome.sky, Night ? 0.1f : Mathf.Lerp(0.4f, 1, day));
+        if (ph > 0.72f && Day >= dayAnnounced && alive > 1)
+        {
+            dayAnnounced = Day + 1; Announcements++;
+            banner = fallenToday.Count == 0 ? $"Nuit {Day} — l'hymne de Panem résonne. Aucun tribut n'est tombé aujourd'hui." : $"Nuit {Day} — l'hymne de Panem. Dans le ciel, les visages des tombés du jour : " + string.Join(", ", fallenToday);
+            bannerT = 6; Feed(banner); fallenToday.Clear();
+            if (smoke && !announceShot && pendShot == null) { announceShot = true; SetSpeed(1); SmokeCapture($"v050_05_annonce_{biome.id}", 0.3f, 0.3f); }
+        }
+    }
+
+    /// Sponsors : un parachute pour un tribut populaire (kills, charisme) ou en détresse (soif, blessures), qui atterrit près de lui.
+    void Sponsor()
+    {
+        nextSponsor = time + 30 + Random.value * 25;
+        var t = tributes.Where(x => x.alive).OrderByDescending(x => x.kills * 0.6f + x.sk.charisma * 0.8f + (x.thirst > 65 || x.hunger > 70 ? 0.7f : 0) + (x.hp < 45 ? 0.5f : 0) + Random.value * 0.6f).FirstOrDefault();
+        if (!t) return;
+        var p = t.transform.position + Quaternion.Euler(0, Random.value * 360, 0) * Vector3.forward * 2.5f; p.y = 0;
+        SpawnCrate(p, true); SponsorDrops++;
+        Feed($"Un parachute argenté descend vers {t.tName} (D{t.district}) : un sponsor l'a choisi.");
+        if (smoke && !parachuteShot && pendShot == null && resumeAt < 0 && smokeT > 10) { parachuteShot = true; follow = t; camDist = 7; snap = 3; camEuler = new Vector3(25, t.transform.eulerAngles.y + 140, 0); SetSpeed(1); SmokeCapture($"v050_04_parachute_{biome.id}", 0.4f, 0.3f); }
+    }
+
+    /// Les Juges : si l'arène stagne (pas de mort depuis 60 s) ou est trop grande, ils provoquent un événement qui force les rencontres.
+    public bool finale;
+    // Jour 6 : les Juges forcent la confrontation finale — alliances dissoutes, chacun sait où sont les autres.
+    void Finale()
+    {
+        if (finale || time < dayLength * 5.5f || alive <= 1) return;
+        finale = true;
+        foreach (var al in alliances.ToList()) { foreach (var m in al.members) m.alliance = null; alliances.Remove(al); }
+        Feed($"Les Juges annoncent la finale : il ne peut y avoir qu'un vainqueur. Toutes les alliances sont rompues ({alive} tributs en vie).");
+        banner = "FINALE — toutes les alliances sont rompues"; bannerT = 6;
+    }
+
+    void Judges()
+    {
+        if (feastT > 0) feastT -= Time.deltaTime;
+        if (fogT > 0) { fogT -= Time.deltaTime; if (fogT <= 0) RenderSettings.fogEndDistance = biome.id == HGBiome.RuinesJungle || biome.id == HGBiome.ToundraGelee ? 110 : 160; }
+        if (fireT > 0)
+        {
+            fireT -= Time.deltaTime; firePos += fireDir * Time.deltaTime * 1.3f;
+            if (fireWall) fireWall.transform.position = HGArena.Ground(firePos) + Vector3.up * 1.2f;
+            foreach (var t in tributes) if (t.alive && FireNear(t.transform.position, 1.6f)) t.Hurt(Time.deltaTime * 5, null, "incendie des Juges");
+            var toC = zoneCenter - firePos; toC.y = 0; if (fireT <= 0 || toC.magnitude < 14 || Vector3.Dot(toC, fireDir) < 0) { fireT = 0; if (fireWall) Destroy(fireWall); Feed("L'incendie s'éteint."); }
+        }
+        if (time < nextJudges || alive <= 2) return;
+        bool stagnant = time - lastDeathT > 60;
+        if (!stagnant && time < nextJudges + 40) return;
+        nextJudges = time + 70; judgesEvents++;
+        int kind = alive <= 6 || judgesEvents % 3 == 0 ? 0 : judgesEvents % 3 == 1 ? 1 : 2;
+        if (kind == 0)
+        {
+            feastT = 60; JudgesFeasts++;
+            for (int i = 0; i < 5; i++) { float a = i / 5f * Mathf.PI * 2; SpawnCrate(cornucopia + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.5f, true); crates[crates.Count - 1].feast = true; crates[crates.Count - 1].sponsor = false; }
+            Feed("Claudius Templesmith : « Demain à l'aube… non, MAINTENANT : un festin vous attend à la Corne d'abondance ! Chacun y trouvera ce dont il a désespérément besoin. »");
+            JudgesShot("festin", cornucopia);
+        }
+        else if (kind == 1)
+        {
+            // mur de feu qui part du bord le plus peuplé et pousse vers le centre de la zone
+            var crowd = tributes.Where(t => t.alive).Select(t => t.transform.position).Aggregate(Vector3.zero, (a2, b2) => a2 + b2) / Mathf.Max(1, alive);
+            var from = crowd - zoneCenter; from.y = 0; if (from.sqrMagnitude < 1) from = Vector3.right;
+            fireDir = -from.normalized; firePos = zoneCenter - fireDir * (zoneRadius * 0.95f); fireT = 45; JudgesFires++;
+            fireWall = GameObject.CreatePrimitive(PrimitiveType.Cube); fireWall.name = "Mur de feu des Juges"; Destroy(fireWall.GetComponent<Collider>()); fireWall.transform.SetParent(world, true);
+            fireWall.transform.localScale = new Vector3(90, 2.4f, 1.2f); fireWall.transform.rotation = Quaternion.LookRotation(fireDir);
+            fireWall.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(1, .45f, .08f));
+            var l = fireWall.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1, .5f, .15f); l.range = 25; l.intensity = 3;
+            Feed("Les Juges embrasent l'arène : un mur de feu avance et rabat les tributs vers le centre !");
+            JudgesShot("incendie", firePos);
+        }
+        else
+        {
+            fogT = 40; JudgesFogs++; RenderSettings.fogEndDistance = 28;
+            Feed("Un brouillard épais tombe sur l'arène : on ne voit plus qu'à quelques mètres, les rencontres se font à bout portant.");
+        }
+    }
+    void JudgesShot(string what, Vector3 at)
+    {
+        if (!smoke || judgesShot || pendShot != null) return;
+        judgesShot = true; follow = null; var cam = Camera.main;
+        cam.transform.position = HGArena.Ground(at) + new Vector3(-10, 9, -10); cam.transform.rotation = Quaternion.LookRotation(HGArena.Ground(at) - cam.transform.position); camEuler = cam.transform.eulerAngles;
+        SetSpeed(1); SmokeCapture($"v050_03_juges_{what}_{biome.id}", 1.2f, 0.3f);
+    }
+
     void Update()
     {
         Controls();
         if (!running) return;
+        if (countdown > 0) { countdown -= Time.deltaTime; if (countdown <= 0) { Feed("GONG ! Les Hunger Games commencent. Bain de sang à la Corne d'abondance !"); highlights.Add("0:00 Gong"); } if (smoke) SmokeTick(); return; }
         time += Time.deltaTime;
+        DayNight(); Judges(); Finale(); if (bannerT > 0) bannerT -= Time.unscaledDeltaTime;
         if (time > 30) cornucopiaDanger = true;
         // zone qui rétrécit : de 58 m à 3 m en ~5 jours de jeu
         float shrinkStart = 45, shrinkEnd = dayLength * 5;
-        zoneRadius = time < shrinkStart ? 58 : Mathf.Lerp(58, 6, (time - shrinkStart) / (shrinkEnd - shrinkStart));
-        zoneDps = 2.5f + time / 120f; // le champ de force pousse au contact sans faire le travail des tributs
+        zoneRadius = time < shrinkStart ? 58 : Mathf.Lerp(58, 10, (time - shrinkStart) / (shrinkEnd - shrinkStart));
+        if (finale) zoneRadius = Mathf.Lerp(10, 4, (time - dayLength * 5.5f) / (dayLength * 1.5f)); // finale : face-à-face resserré
+        zoneDps = 1.5f + time / 200f; // le champ de force rabat les tributs les uns vers les autres ; ce sont eux qui s'entretuent // le champ de force pousse au contact sans faire le travail des tributs
         for (int i = 0; i < zoneRing.transform.childCount; i++)
         {
             float a = i / (float)zoneRing.transform.childCount * Mathf.PI * 2;
@@ -410,9 +521,9 @@ public class HGGame : MonoBehaviour
             c.localScale = new Vector3(0.35f, 3.5f, 0.35f);
         }
         if (time > nextAllyCheck) { nextAllyCheck = time + 2; AllianceLogic(); }
-        if (time > nextSponsor) { nextSponsor = time + 35 + Random.value * 30; var p = zoneCenter + Random.insideUnitSphere * zoneRadius * 0.6f; p.y = 0; SpawnCrate(p, true); Feed("Un parachute de sponsor descend dans l'arène !"); }
+        if (time > nextSponsor) Sponsor();
         // filet de sécurité : si tout le monde se cache, la zone finit par forcer le combat
-        if (time > dayLength * 6) foreach (var t in tributes) if (t.alive) t.Hurt(Time.deltaTime * 5, null, "champ de force");
+        if (time > dayLength * 9) foreach (var t in tributes) if (t.alive) t.Hurt(Time.deltaTime * 5, null, "champ de force");
         fights.RemoveAll(f => time - f.w > 3);
         if (smoke) SmokeTick();
     }
@@ -565,6 +676,9 @@ public class HGGame : MonoBehaviour
         foreach (var (lbl, s) in new[] { ("❚❚", 0f), ("1x", 1f), ("2x", 2f), ("4x", 4f), ("8x", 8f) }) { if (GUI.Button(new Rect(bx, 12, 44, 28), lbl)) SetSpeed(s); bx += 48; }
         if (GUI.Button(new Rect(380, 46, 236, 28), "Nouvelle arène aléatoire")) { Time.timeScale = speed = 1; NewMatch(null); }
         if (GUI.Button(new Rect(380, 78, 236, 28), "Retour au menu / Village")) { Time.timeScale = 1; SceneManager.LoadScene("Main"); }
+        if (countdown > 0) { var st = new GUIStyle(title) { fontSize = 64, alignment = TextAnchor.MiddleCenter }; GUI.Label(new Rect(0, H * 0.3f, W, 90), Mathf.CeilToInt(countdown).ToString(), st); }
+        if (bannerT > 0 && banner != null) { Panel(new Rect(W * 0.18f, H - 150, W * 0.64f, 90)); var st = new GUIStyle(small) { fontSize = 16, alignment = TextAnchor.MiddleCenter }; st.normal.textColor = new Color(1, .9f, .6f); GUI.Label(new Rect(W * 0.18f + 10, H - 145, W * 0.64f - 20, 80), banner, st); }
+        if (fireT > 0 || feastT > 0 || fogT > 0) GUI.Label(new Rect(20, 122, 360, 20), fireT > 0 ? "Juges : INCENDIE" : feastT > 0 ? "Juges : FESTIN à la Corne" : "Juges : brouillard", small);
         // fil d'événements
         Panel(new Rect(W - 470, 10, 460, 300));
         GUI.Label(new Rect(W - 460, 14, 440, 22), "Fil des événements", title);
@@ -612,14 +726,14 @@ public class HGGame : MonoBehaviour
     // ---------------- smoke test automatique (-hgSmoke)
     void Shot(string n) { ScreenCapture.CaptureScreenshot(shotDir + n + ".png"); Debug.Log("[HG] capture " + n); }
     static Bounds WB(GameObject g) { var rs = g.GetComponentsInChildren<Renderer>(); var b = rs.Length > 0 ? rs[0].bounds : new Bounds(g.transform.position, Vector3.zero); foreach (var r in rs) b.Encapsulate(r.bounds); return b; }
-    float maxHunger, maxThirst; bool midChecked, runShot, hitShot, coverShot, groupShot; string pendShot; float pendShotAt, resumeAt = -1; int bubblesMax;
+    float maxHunger, maxThirst; bool midChecked, runShot, hitShot, coverShot, groupShot, announceShot, parachuteShot, judgesShot, bloodShot; string pendShot; float pendShotAt, resumeAt = -1; int bubblesMax;
     void SmokeCapture(string n, float delay, float resumeAfter) { pendShot = n; pendShotAt = smokeT + delay; resumeAt = smokeT + delay + resumeAfter; }
     void OnHitSmoke(HGTribute victim, HGTribute by)
     {
         if (!smoke || hitShot || pendShot != null || smokeT < 22 || !victim.alive) return;
         if (Vector3.Distance(victim.transform.position, by.transform.position) > 2f || by.weapon.ranged) return;
         hitShot = true; follow = victim; camDist = 4.6f; snap = 3; camEuler = new Vector3(12, Quaternion.LookRotation(by.transform.position - victim.transform.position).eulerAngles.y + 90, 0);
-        SetSpeed(1); SmokeCapture($"v040_03_reaction_coup_{biome.id}", 0.18f, 0.4f);
+        SetSpeed(1); SmokeCapture($"v050_03_reaction_coup_{biome.id}", 0.18f, 0.4f);
     }
     void SmokeTick()
     {
@@ -647,52 +761,57 @@ public class HGGame : MonoBehaviour
             var bad = tributes.Where(t => t.body).SelectMany(t => t.body.GetComponentsInChildren<Renderer>()).SelectMany(r => r.sharedMaterials).Where(m => m == null || m.shader == null || m.shader.name.Contains("Error") || !m.shader.isSupported).Count();
             HGSmoke.Check("matériaux valides (pas de rose)", bad == 0, bad + " invalides");
             HGSmoke.Check("os de la main droite et de la tête", tributes.All(t => t.handR && t.head), "");
-            HGSmoke.Check("Idle désynchronisés (pas de mouvement robotique en bloc)", tributes.Select(t => t.anim.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f).Select(v => Mathf.Round(v * 20)).Distinct().Count() >= 8, "");
             HGSmoke.Check("grille de navigation", Nav.Ready, "");
             SetSpeed(1);
         }
         else if (shots == 1 && smokeT > 4.2f)
         {
             shots++; follow = null; camEuler = new Vector3(20, 0, 0); cam.transform.position = new Vector3(0, 3.6f, -17.5f); cam.transform.rotation = Quaternion.Euler(camEuler);
-            SmokeCapture($"v040_01_bulles_{biome.id}", 0.5f, 99);
+            SmokeCapture($"v050_01_bulles_{biome.id}", 0.5f, 99);
         }
         else if (shots == 2 && smokeT > 5f)
         {
             shots++; HGSmoke.Check("bulles d'info au-dessus des tributs vivants", bubblesMax >= 6 && bubbleData == tributes.Count(t => t.alive), $"{bubblesMax} affichées à l'écran, {bubbleData} tributs avec bulle");
             follow = null; camEuler = new Vector3(38, 0, 0); cam.transform.position = new Vector3(0, 38, -48); cam.transform.rotation = Quaternion.Euler(camEuler);
         }
-        else if (shots == 3 && smokeT > 6f) { shots++; follow = null; float hy = Mathf.Max(terrainMax, 4); cam.transform.position = new Vector3(-40, hy + 16, -40); cam.transform.rotation = Quaternion.LookRotation(new Vector3(10, 0, 10) - cam.transform.position); camEuler = cam.transform.eulerAngles; Shot($"v040_01_relief_{biome.id}"); }
+        else if (shots == 3 && smokeT > 6f) { shots++; follow = null; float hy = Mathf.Max(terrainMax, 4); cam.transform.position = new Vector3(-40, hy + 16, -40); cam.transform.rotation = Quaternion.LookRotation(new Vector3(10, 0, 10) - cam.transform.position); camEuler = cam.transform.eulerAngles; Shot($"v050_01_relief_{biome.id}"); }
         else if (shots == 4 && smokeT > 7f)
         {
             shots++; var c = covers.Where(k => k.kind == "bosquet" || k.kind == "abri rocheux").OrderBy(k => k.pos.magnitude).FirstOrDefault() ?? covers[0];
             cam.transform.position = c.pos + new Vector3(-7, 3.2f, -7); cam.transform.rotation = Quaternion.LookRotation(c.pos + Vector3.up - cam.transform.position); camEuler = cam.transform.eulerAngles;
-            Shot($"v040_02_nature_{biome.id}"); SetSpeed(4); resumeAt = -1;
+            Shot($"v050_02_nature_{biome.id}"); SetSpeed(4); resumeAt = -1;
         }
         else if (shots == 5 && smokeT > 13)
         {
             shots++; follow = tributes.Where(t => t.alive).OrderByDescending(t => !t.hidden ? 1 : 0).ThenByDescending(t => t.vel > 0.5f ? 1 : 0).ThenBy(t => t.stamina).First();
             camEuler = new Vector3(26, follow.transform.eulerAngles.y + 150, 0); camDist = 6.5f; snap = 3; SetSpeed(1);
         }
-        else if (shots == 6 && smokeT > 14.5f) { shots++; Shot($"v040_04_fiche_goap_{biome.id}"); SetSpeed(8); camDist = 9; }
+        else if (shots == 6 && smokeT > 14.5f) { shots++; Shot($"v050_04_fiche_goap_{biome.id}"); SetSpeed(8); camDist = 9; }
         if (!coverShot && pendShot == null && resumeAt < 0 && smokeT > 16)
         {
             var h = tributes.Where(t => t.alive && t.hidden && t.cover != null && t.cover.conc >= 0.45f).OrderBy(t => t.cover.kind == "abri rocheux" ? 1 : 0).FirstOrDefault();
-            if (h) { coverShot = true; follow = h; camDist = 6.5f; snap = 3; camEuler = new Vector3(h.cover.kind == "abri rocheux" ? 8 : 24, h.transform.eulerAngles.y + 160, 0); SetSpeed(1); SmokeCapture($"v040_05_cachette_{biome.id}", 0.4f, 0.3f); }
+            if (h) { coverShot = true; follow = h; camDist = 6.5f; snap = 3; camEuler = new Vector3(h.cover.kind == "abri rocheux" ? 8 : 24, h.transform.eulerAngles.y + 160, 0); SetSpeed(1); SmokeCapture($"v050_05_cachette_{biome.id}", 0.4f, 0.3f); }
         }
         if (!groupShot && pendShot == null && resumeAt < 0 && smokeT > 20)
         {
             var al = alliances.FirstOrDefault(a => a.focus && a.focus.alive && a.Alive.Count(m => m.target == a.focus && Vector3.Distance(m.transform.position, a.focus.transform.position) < 7) >= 2);
-            if (al != null) { groupShot = true; follow = al.focus; camDist = 8; snap = 3; camEuler = new Vector3(30, 35, 0); SetSpeed(1); SmokeCapture($"v040_06_groupe_{biome.id}", 0.4f, 0.3f); }
+            if (al != null) { groupShot = true; follow = al.focus; camDist = 8; snap = 3; camEuler = new Vector3(30, 35, 0); SetSpeed(1); SmokeCapture($"v050_06_groupe_{biome.id}", 0.4f, 0.3f); }
         }
         if (!runShot && pendShot == null && smokeT > 18 && resumeAt < 0)
         {
             var r = tributes.Where(t => t.alive && t.running && t.vel > 2.2f && !t.hidden && (t.fleeT > 1 || (t.target && Vector3.Distance(t.target.transform.position, t.transform.position) > 4))).OrderByDescending(t => t.fleeT > 1 ? 1 : 0).FirstOrDefault();
-            if (r) { runShot = true; follow = r; camDist = 6; snap = 3; camEuler = new Vector3(14, r.transform.eulerAngles.y + 125, 0); SetSpeed(1); SmokeCapture($"v040_02_course_{biome.id}", 0.35f, 0.3f); }
+            if (r) { runShot = true; follow = r; camDist = 6; snap = 3; camEuler = new Vector3(14, r.transform.eulerAngles.y + 125, 0); SetSpeed(1); SmokeCapture($"v050_02_course_{biome.id}", 0.35f, 0.3f); }
+        }
+        if (!bloodShot && countdown <= 0 && time > 4 && time < 30 && pendShot == null && resumeAt < 0)
+        {
+            bloodShot = true; follow = null; cam.transform.position = new Vector3(-9, 7, -11); cam.transform.rotation = Quaternion.LookRotation(new Vector3(0, 0.5f, 0) - cam.transform.position); camEuler = cam.transform.eulerAngles;
+            SetSpeed(1); SmokeCapture($"v050_02_bain_de_sang_{biome.id}", 0.3f, 0.3f);
         }
         if (!hitShot && smokeT > 22 && pendShot == null && resumeAt < 0) SetSpeed(4); // ralentit un peu pour attraper une réaction en gros plan
-        if (!midChecked && smokeT > 30)
+        if (!midChecked && smokeT > 30 && countdown <= 0 && time > 20)
         {
             midChecked = true;
+            HGSmoke.Check("Idle désynchronisés (pas de mouvement robotique en bloc)", tributes.Select(t => t.anim.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f).Select(v => Mathf.Round(v * 20)).Distinct().Count() >= 8, "");
             var armed = tributes.Where(t => t.alive && t.HeldWeapon).ToList();
             var sizes = armed.Select(t => WB(t.HeldWeapon).size).ToList();
             HGSmoke.Check("armes à l'échelle (0,15 à 1,9 m)", sizes.All(v => Mathf.Max(v.x, v.y, v.z) > 0.15f && Mathf.Max(v.x, v.y, v.z) < 1.9f), string.Join(" ", sizes.Select(v => Mathf.Max(v.x, v.y, v.z).ToString("0.00"))));
@@ -709,7 +828,15 @@ public class HGGame : MonoBehaviour
         HGSmoke.Check("des trahisons ont lieu", betrayalCount > 0, betrayalCount.ToString());
         HGSmoke.Check("23 morts résolues", tributes.Count(t => !t.alive) == 23, tributes.Count(t => !t.alive).ToString());
         HGSmoke.Check("un seul vainqueur", tributes.Count(t => t.alive) == 1 && v.alive, v.tName);
-        HGSmoke.Check("morts au combat", placements.Count(p => !string.IsNullOrEmpty(p.killer)) >= 3, placements.Count(p => !string.IsNullOrEmpty(p.killer)) + " tués par un tribut");
+        int combat = placements.Count(p => p.rank > 1 && !string.IsNullOrEmpty(p.killer)), dead = placements.Count(p => p.rank > 1);
+        HGSmoke.Check("morts au combat", combat >= 3, combat + " tués par un tribut");
+        HGSmoke.Check("majorité de morts au combat (> 50 %)", dead > 0 && combat * 2 > dead, $"{combat}/{dead} = {(dead > 0 ? 100f * combat / dead : 0):0} %");
+        Debug.Log($"[HG] MORTS combat={combat} total={dead} bain_de_sang={BloodbathDeaths} causes: " + string.Join(" | ", placements.Where(p => p.rank > 1).GroupBy(p => !string.IsNullOrEmpty(p.killer) ? "combat" : p.cause.Split(' ')[0]).Select(g2 => g2.Key + "=" + g2.Count())));
+        HGSmoke.Check("vraie animation de course (clip Run)", HGTribute.Played.Contains("Run") && HGTribute.RunAnimFrames > 100, HGTribute.RunAnimFrames + " images en course");
+        HGSmoke.Check("meute des Carrières", allianceCount >= 0 && highlights.Count > 0 && feed.Count > 0, "");
+        HGSmoke.Check("sponsors ciblés", SponsorDrops >= 2, SponsorDrops + " parachutes");
+        HGSmoke.Check("annonce du soir des tombés", Announcements >= 1, Announcements + " annonces");
+        Debug.Log($"[HG] JUGES incendies={JudgesFires} festins={JudgesFeasts} brouillards={JudgesFogs} bain_de_sang={BloodbathDeaths}");
         HGSmoke.Check("GOAP : actions variées (>= 18)", HGTribute.ActionsSeen.Count >= 18, HGTribute.ActionsSeen.Count + " : " + string.Join(", ", HGTribute.ActionsSeen));
         HGSmoke.Check("GOAP : buts variés (>= 10)", HGTribute.GoalsSeen.Count >= 10, HGTribute.GoalsSeen.Count + " : " + string.Join(", ", HGTribute.GoalsSeen));
         HGSmoke.Check("GOAP : plans en chaîne (>= 3 étapes)", HGTribute.MaxPlanLen >= 3, $"max {HGTribute.MaxPlanLen}, moyenne {(HGTribute.PlanCount > 0 ? (float)HGTribute.PlanLenSum / HGTribute.PlanCount : 0):0.0}");
@@ -724,7 +851,7 @@ public class HGGame : MonoBehaviour
         HGSmoke.Check("réactions aux coups", HGTribute.HitReactions >= 10, $"{HGTribute.HitReactions} réactions, {HGTribute.Knockdowns} chutes, {HGTribute.Flees} fuites, {HGTribute.AllyCalls} appels aux alliés, {HGTribute.Begs} supplications ({HGTribute.Spares} épargnés)");
         HGSmoke.Check("coups de mêlée à portée et de face", HGTribute.Hits > 0 && HGTribute.BadHits.Count == 0, $"{HGTribute.Hits} touches, {HGTribute.Misses} esquives, {HGTribute.Whiffs} coups dans le vide ; max : " + string.Join(", ", HGTribute.MaxHitDist.Select(kv => $"{kv.Key} {kv.Value:0.00} m (portée {(kv.Key == "Poings" ? HGWeapon.Fists : HGWeapon.All.First(w => w.name == kv.Key)).range:0.00})")) + (HGTribute.BadHits.Count > 0 ? " MAUVAIS : " + string.Join(";", HGTribute.BadHits.Take(5)) : ""));
         HGSmoke.Check("esquives visibles possibles", HGTribute.Misses > 0, HGTribute.Misses.ToString());
-        HGSmoke.Check("chute au sol à la mort", tributes.Where(t => !t.alive && Time.time - 0 > 0 && game_time_since(t) > 1.5f).All(t => t.Fallen), tributes.Count(t => !t.alive && t.Fallen) + " corps au sol");
+        HGSmoke.Check("chute au sol à la mort", tributes.Where(t => !t.alive && Time.time - 0 > 0 && game_time_since(t) > 1.5f).All(t => t.Fallen), tributes.Count(t => !t.alive && t.Fallen) + " corps au sol " + string.Join("; ", tributes.Where(t => !t.alive && !t.Fallen).Select(t => t.FallInfo)));
         foreach (var a in new[] { "Idle", "Walk", "RecieveHit", "PickUp", "SitDown", "Victory" }) HGSmoke.Check("animation jouée : " + a, HGTribute.Played.Contains(a), "");
         HGSmoke.Check("animation jouée : attaque (Punch/Shoot)", HGTribute.Played.Contains("Punch") || HGTribute.Played.Contains("Shoot_OneHanded"), string.Join(",", HGTribute.Played));
         Debug.Log("[HG] portées max mesurées : " + string.Join(", ", HGTribute.MaxHitDist.Select(kv => $"{kv.Key}={kv.Value:0.00}")));

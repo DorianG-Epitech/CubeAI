@@ -165,6 +165,10 @@ Seuls les fichiers utilisés sont importés (`Assets/CubeAI/Resources/Q`, voir `
 Concepts : présentation de Warhorse Studios sur l'IA de *Kingdom Come: Deliverance II*
 (GOAP + Modular Behavior Trees). Implémentation : projet de démonstration indépendant.
 
+## v0.5.0 — Vraie course et Hunger Games réalistes
+
+Vrai clip de course (emprunté à la version 2019 du pack, même squelette), gong et bain de sang à la Corne (meilleures armes au centre), meute des Carrières qui finit par se déchirer, canon et annonce du soir des tombés, jour/nuit, sponsors ciblés, Juges (festin, mur de feu, brouillard) quand l'arène stagne, finale au jour 6 (alliances rompues, champ resserré). 87 % des morts viennent des combats (10 parties, 74 à 98 % selon le biome). Détails : [docs/hunger_games.md](docs/hunger_games.md).
+
 ## v0.4.0 — Vrai GOAP, cachettes, coopération, relief
 
 Buts notés par utilité (besoins, personnalité, compétences, menaces, alliance, fin de partie), 38 actions à préconditions et coûts dynamiques (trajet réel, compétences, danger) enchaînées par A*, 7 types de cachettes (buisson, bosquet, rocher, hautes herbes, tronc, ruine, abri rocheux) avec détection en ligne de vue, groupes coordonnés (rôles, cible commune, prise à revers, secours, sentinelle, partage, soins), arène en relief (collines, ravin et rivière, terrasses, volcan) et nature dense. Plus aucun tribut spectateur d'un combat (mesuré par le smoke test). Détails : [docs/hunger_games.md](docs/hunger_games.md#v040--vrai-goap-cachettes-coopération-de-groupe-relief-et-nature).

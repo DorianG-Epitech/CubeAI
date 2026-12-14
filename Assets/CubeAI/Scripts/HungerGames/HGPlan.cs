@@ -105,6 +105,7 @@ public static class HGGoap
 /// Alliance avec tableau noir partagé : cible commune, camp, garde, appel à l'aide, rôles selon les compétences.
 public class HGAlliance
 {
+    public bool careers; // meute des Carrières (districts 1, 2, 4) formée dès le gong
     public List<HGTribute> members = new List<HGTribute>();
     public string Name => string.Join(" & ", members.Where(m => m && m.alive).Select(m => m.tName.Split(' ')[0]));
     public HGTribute focus, guard, helpVictim, helpAttacker; public float helpT = -99;

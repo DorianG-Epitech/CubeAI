@@ -130,3 +130,57 @@ Rôles par compétences (chasseur, éclaireur, cueilleur, trappeur, soutien), ci
 
 ### Arène
 Relief analytique par biome : collines Perlin, dunes (désert), terrasses (ruines, toundra), cône et cratère (volcan), ravin avec rivière (forêt, ruines, toundra), mares/oasis/lave creusées, cuvette au bord. Pente : vitesse × clamp(1 − pente·0,9 ; 0,55 ; 1,15) et stamina en montée ; pentes > ~44° non praticables. ~400–600 éléments de nature (bosquets, arbres, buissons à baies, rochers, hautes herbes, fleurs, fougères, galets, troncs, abris rocheux, ruines), sans ombre pour les petites plantes et matériaux teintés partagés.
+
+
+## v0.5.0 — Vraie course et Hunger Games réalistes
+
+### Vraie animation de course
+La copie de l'Ultimate Animated Character Pack importée (OpenGameArt) n'a **pas** de clip de course : seulement Idle, Walk, Walk_Carry, Punch, Shoot_OneHanded, RecieveHit, PickUp, SitDown, StandUp, Defeat, Victory. La version 2019 du pack (`assets-3d-pack/ultimate-animated-characters`, Casual_Male) a Run, Run_Carry, SwordSlash, Death, Roll, Jump sur **le même squelette CharacterArmature**.
+- `HGEditor.Controllers()` emprunte ces clips (`Assets/CubeAI/Art/UACPAnim/UACP/Casual_Male_2019.fbx`) pour les 34 modèles. L'emprunt n'est fait que si au moins 90 % des chemins d'os du clip existent dans le modèle : 100 % pour les 34 (`/workspace/cubeai/uacp_inspect.txt`). Sinon, la marche reste en repli.
+- **Course** : clip Run au-delà de 1,2 × la vitesse de marche, retour à la marche sous 1,05 × (hystérésis), fondu de 0,18 s. La cadence est égale à la vitesse divisée par la vitesse naturelle du clip. Run = 2,97 unités/s, mesurée sur la foulée (1,31 en 0,88 s) et calibrée sur la marche (1,74) ; Walk = 1,74.
+- **Bonus** : SwordSlash pour les armes de mêlée (Punch à mains nues) et vrai clip Death (chute au sol) à la mort.
+
+### Déroulé inspiré des vrais Hunger Games
+- **Gong** : compte à rebours de 10 s sur les plateformes (60 s dans les livres, raccourci pour le rythme), les tributs figés face à la Corne.
+- **Bain de sang** :
+  - Au cœur de la Corne, les meilleures armes (épée, hache, lance, faux, arc) et de gros sacs. Autour, à 6,5–9 m, 10 petits sacs moins bien dotés.
+  - Pendant les 40 premières secondes, les tributs faibles et désarmés ont pour but « Fuir le bain de sang » : ils gagnent un abri dans les bois.
+  - Les Carrières et les tributs armés y gagnent +0,6 à « Éliminer ».
+- **Meute des Carrières** :
+  - Les tributs entraînés (archétype Carrière, districts 1, 2, 4) forment une alliance dès le départ (5 au maximum).
+  - Elle chasse en meute : +0,45 à « Chasser », +0,35 à « Éliminer » un non-Carrière.
+  - Elle se déchire quand il reste 9 tributs ou moins (trahisons « la meute des Carrières se déchire »).
+- **Canon** à chaque mort, et **annonce du soir** : à la nuit, l'hymne de Panem et les visages des tombés du jour (bandeau à l'écran et fil d'événements).
+- **Jour/nuit** : le soleil tourne et la nuit est sombre (vision ×0,6). Le but « Passer la nuit à l'abri » apparaît la nuit, plus faible chez les Carrières.
+- **Sponsors** : un parachute argenté toutes les 30–55 s, pour un tribut populaire (kills, charisme) ou en détresse (soif, faim, blessures). Il atterrit à 2,5 m de lui.
+- **Les Juges**, si personne n'est mort depuis 60 s (ou toutes les 70 à 110 s) :
+  - **Festin** à la Corne : 5 sacs avec armes, kits, vivres et eau. Le but « Aller au festin » vise les tributs dans le besoin, les agressifs et les Carrières.
+  - **Mur de feu** : il part du côté le plus peuplé et avance à 1,3 m/s vers le centre. Il brûle à 5 PV/s. Les tributs le fuient grâce à « Fuir l'incendie » (le fait « Dans la zone » est faux près du feu).
+  - **Brouillard** : visibilité de 28 m, vision ×0,5, pendant 40 s.
+- **Champ de force** : il se resserre jusqu'à 10 m. Il blesse mais n'achève pas : il ne fait plus de dégâts sous 12 PV. Il rabat les tributs les uns vers les autres. Filet de sécurité : au jour 9, il devient mortel pour tous.
+- **Finale des Juges** (jour 6, à 495 s) : toutes les alliances sont rompues (« il ne peut y avoir qu'un vainqueur »), aucune nouvelle alliance n'est possible, chacun connaît la position des autres et le champ de force se resserre de 10 à 4 m en un jour et demi.
+- **Face-à-face final** : quand il ne reste que 2 tributs, chacun connaît la position de l'autre et la chasse domine (+1,5).
+- **Hémorragie** : une mort par saignement dans les 45 s qui suivent une blessure est attribuée à l'agresseur, donc comptée comme une mort au combat.
+- **Froid** (Toundra) : l'hypothermie affaiblit le jour et ne tue que la nuit.
+- **Soif et faim** : elles restent possibles mais rares (dégâts à 100 divisés par 2, chaleur ×1,15). Les sponsors visent les assoiffés.
+
+### Résultats des tests (10 parties, 2 par biome, 55/55 tests réussis à chaque fois)
+Est comptée comme mort au combat toute mort causée par un tribut (mêlée, arc, poings, trahison, hémorragie après une blessure, piège dont le poseur est vivant). Le vainqueur n'est pas compté.
+
+| Biome | Partie 1 | Partie 2 | Total combat | Autres causes |
+|---|---|---|---|---|
+| Forêt & Rivière | 23/23 | 22/23 | 45/46 = 98 % | incendie 1 |
+| Désert Aride | 23/23 | 18/23 | 41/46 = 89 % | champ 2, déshydratation 2, incendie 1 |
+| Ruines / Jungle | 21/23 | 22/23 | 43/46 = 93 % | incendie 2, famine 1 |
+| Toundra Gelée | 15/23 | 19/23 | 34/46 = 74 % | hypothermie 8, déshydratation 3, famine 1 |
+| Volcan | 20/23 | 18/23 | 38/46 = 83 % | famine 4, déshydratation 2, incendie 1, piège (poseur mort) 1 |
+| **Moyenne** | | | **201/230 = 87 %** | |
+
+- Immobile près d'un combat : 0,00 s dans les 10 parties (0 repositionnement forcé).
+- Bain de sang : 0 à 3 morts dans la première minute selon les parties.
+
+### Limites connues
+- Gong après 10 s au lieu de 60 s.
+- Pas de mutations génétiques (les chiens de la finale du premier livre).
+- Le bain de sang tue peu (0 à 3 morts) : beaucoup de tributs fuient, les autres s'arment avant de se battre.
+- La Toundra reste le biome le plus mortel hors combat (hypothermie la nuit).

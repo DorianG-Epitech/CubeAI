@@ -12,10 +12,15 @@ public static class HGEditor
     public const string ArenaPath = "Assets/CubeAI/Scenes/HungerGamesArena.unity";
     public const string WinnersPath = "Assets/CubeAI/Scenes/HungerGamesWinners.unity";
     const string U = "Assets/CubeAI/Resources/Q/UACP";
+    /// UACP version 2019 complète (Run, SwordSlash, Death, Roll, Jump…) : même squelette CharacterArmature, sert de source de clips
+    /// pour les modèles UACP importés qui n'ont pas ces animations (copie OpenGameArt sans course).
+    const string AnimSrc = "Assets/CubeAI/Art/UACPAnim/UACP/Casual_Male_2019.fbx";
+    static readonly string[] Borrow = { "Run", "Run_Carry", "SwordSlash", "Death", "Roll", "Jump" };
 
     public static void All()
     {
         AssetDatabase.ImportAsset(U, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+        AssetDatabase.ImportAsset(AnimSrc, ImportAssetOptions.ForceUpdate);
         AssetDatabase.ImportAsset("Assets/CubeAI/Resources/Q/Nature/FBX", ImportAssetOptions.ImportRecursive);
         Controllers();
         Measure();
@@ -26,7 +31,11 @@ public static class HGEditor
     /// Mesures des clips UACP : vitesse naturelle de marche (pied d'appui), hauteur des hanches à la fin de Defeat/RecieveHit.
     public static void Measure()
     {
-        var p = U + "/Casual_Male.fbx";
+        Measure(U + "/Casual_Male.fbx", "/workspace/cubeai/uacp_measure.txt");
+        Measure(AnimSrc, "/workspace/cubeai/uacp_measure_2019.txt");
+    }
+    static void Measure(string p, string outFile)
+    {
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(p);
         var go = (GameObject)Object.Instantiate(src);
         var all = go.GetComponentsInChildren<Transform>();
@@ -45,7 +54,7 @@ public static class HGEditor
             sb.AppendLine($"{clip.name} len={clip.length:0.00} footZ {minZ:0.00}..{maxZ:0.00}{trace}");
         }
         Object.DestroyImmediate(go);
-        File.WriteAllText("/workspace/cubeai/uacp_measure.txt", sb.ToString());
+        File.WriteAllText(outFile, sb.ToString());
     }
 
     public static void Controllers()
@@ -70,12 +79,24 @@ public static class HGEditor
                 if (s == "Idle") sm.defaultState = st;
             }
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+            // clips empruntés à la version 2019 si le squelette correspond (chemins d'os identiques)
+            var paths = new System.Collections.Generic.HashSet<string>(go.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, go.transform)));
+            var borrowed = new System.Collections.Generic.List<string>();
+            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(AnimSrc).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")))
+            {
+                var s = clip.name.Contains("|") ? clip.name.Substring(clip.name.LastIndexOf('|') + 1) : clip.name;
+                if (!Borrow.Contains(s) || sm.states.Any(x => x.state.name == s)) continue;
+                var bind = AnimationUtility.GetCurveBindings(clip);
+                float match = bind.Length == 0 ? 0 : bind.Count(bd => paths.Contains(bd.path)) / (float)bind.Length;
+                if (match < 0.9f) { borrowed.Add(s + $"(refusé {match:P0})"); continue; }
+                var st = sm.AddState(s); st.motion = clip; borrowed.Add(s + $"({match:P0})");
+            }
             var inst = (GameObject)Object.Instantiate(go);
             var rs = inst.GetComponentsInChildren<Renderer>();
             Bounds b = rs.Length > 0 ? rs[0].bounds : new Bounds();
             foreach (var r in rs) b.Encapsulate(r.bounds);
             Object.DestroyImmediate(inst);
-            sb.AppendLine(n + " size=" + b.size + " rot=" + go.transform.localRotation.eulerAngles + " scale=" + go.transform.localScale + " clips=" + string.Join(",", clips.Select(c => c.name + (c.isLooping ? "(loop)" : ""))));
+            sb.AppendLine(n + " size=" + b.size + " rot=" + go.transform.localRotation.eulerAngles + " scale=" + go.transform.localScale + " clips=" + string.Join(",", clips.Select(c => c.name + (c.isLooping ? "(loop)" : ""))) + " empruntés=" + string.Join(",", borrowed));
             names.AppendLine(n);
         }
         File.WriteAllText("Assets/CubeAI/Resources/Q/UACP_list.txt", names.ToString());

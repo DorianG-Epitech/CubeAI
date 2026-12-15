@@ -184,3 +184,70 @@ Est comptée comme mort au combat toute mort causée par un tribut (mêlée, arc
 - Pas de mutations génétiques (les chiens de la finale du premier livre).
 - Le bain de sang tue peu (0 à 3 morts) : beaucoup de tributs fuient, les autres s'arment avant de se battre.
 - La Toundra reste le biome le plus mortel hors combat (hypothermie la nuit).
+
+## v0.6.0 — Plus de files indiennes, combats évalués
+
+### Files indiennes : causes
+- Le chemin A* sur la grille est déterministe : deux tributs qui partent du même coin vers la même destination (Corne, caisse, camp du groupe, cible commune, centre de la zone) suivaient exactement la même ligne.
+- Les destinations étaient identiques pour tous : tout le monde visait le même point.
+- La séparation locale ne jouait qu'à moins de 0,7 m et poussait sans direction privilégiée. Un tribut qui en rattrapait un autre restait donc derrière lui, et la file se formait.
+- Dans un groupe, « Rejoindre le groupe » envoyait chacun au même camp, sans place attribuée.
+
+### Files indiennes : corrections
+- **Chemins personnalisés** (`Nav.FindPath`) : coût de grille multiplié par un bruit lisse propre à chaque tribut (deux échelles) et surcoût près des obstacles. Deux tributs choisissent ainsi des itinéraires légèrement différents. Le village n'est pas touché (coût neutre par défaut).
+- **Destinations décalées** : loin de la destination (> 4,5 m), chaque tribut vise un point d'approche personnel en éventail (angle propre, ± 55°). Près du but, il vise le vrai point, pour que les actions (fouiller, boire…) aboutissent.
+- **Formation de groupe** : les alliés qui avancent dans la même direction se répartissent côte à côte (1,7 m entre voisins), perpendiculairement à la marche.
+- **Évitement local** : un tribut qui a un autre tribut devant lui (jusqu'à 4,5 m, moins de 1,9 m d'écart latéral, même sens) se décale sur le côté au lieu de ralentir derrière lui. Il ne le fait pas en duel ni dans un combat rapproché.
+
+### Combats évalués
+Chaque tribut estime ses **chances de victoire** contre un adversaire et son groupe (`EstimateOdds`) :
+- **Forces** : arme (dégâts, portée), compétences, PV, fatigue, saignement, chute.
+- **Camps** : alliés à portée (16 m) contre le groupe adverse complet (alliés de l'adversaire à 16 m, plus un tiers qui m'attaque).
+- **Environnement** : hauteur relative (bonus en hauteur, malus en contrebas), couvert ou cachette, pente, ravin/eau, feu des Juges, hors zone, avantage ou désavantage de portée, piège posé près de l'adversaire, embuscade (je vois sans être vu).
+- L'avantage numérique est amplifié.
+
+Intégration dans le GOAP, sans simple `if` :
+- **Utilité des buts offensifs** (Éliminer, Riposter, Chasser, Attaque groupée) : modifiée de (chances − 50 %) × poids. Sous 42 %, pénalité supplémentaire, sauf extrême nécessité.
+- **Coût des actions** Attaquer, Attaquer à mains nues, Tirer à l'arc, Attaque coordonnée et Secourir : surcoût croissant quand les chances baissent.
+- **Fuite** : plus attirante quand le rapport est défavorable.
+- **Alternatives** quand le combat est défavorable : « Tendre une embuscade à … », « Attirer … dans le piège », « Prendre la hauteur », « Attendre des renforts ».
+- **Réévaluation continue** : en plein combat, si les chances tombent sous 34 % et que les PV sont sous 70, le tribut décroche.
+- **Réflexes de combat** (frapper un adversaire à portée) et **embuscade** : ils respectent aussi l'estimation. Un tribut en embuscade laisse passer un groupe trop fort.
+- **Extrême nécessité** : finale à 2, soif ou faim critique quand l'ennemi a des vivres, zone presque fermée, acculé par le feu, acculé sans fuite possible (bord de zone, pente, encerclé, épuisé), et finale des Juges après le jour 6,5.
+- **Affichage** : la bulle et la fiche montrent « chances NN % vs X » et, dans la fiche, le détail (nombre contre nombre, terrain).
+
+### Prudence et morts au combat
+Des tributs plus prudents se battaient moins, et les parties traînaient jusqu'au champ de force final. Pour garder des morts au combat majoritaires :
+- la faim et la soif n'achèvent plus sous 25 PV avant le jour 8,5 ;
+- l'hypothermie n'achève plus sous 25 PV ;
+- le feu des Juges n'achève plus sous 15 PV avant la finale ;
+- en finale, les Juges envoient des festins à répétition ;
+- après le jour 6,5, la traque monte progressivement et « Se terrer » perd de son attrait.
+
+### Mesures du smoke test
+- **File indienne** : part du temps de déplacement où un tribut suit un autre tribut en mouvement, devant lui, à moins de 3,2 m et moins de 1 m d'écart latéral, dans la même direction, hors combat. Seuil : moins de 3 %. On mesure aussi les files de 3 tributs ou plus.
+- **Engagements défavorables** : premier coup porté contre un adversaire qui n'attaquait pas, avec des chances estimées sous 42 % hors nécessité. Seuil : 8 % des engagements au plus.
+
+| Mesure (10 parties, 2 par biome) | v0.5.0 | v0.6.0 |
+|---|---|---|
+| File indienne (temps de déplacement) | 3,9 % en moyenne (2,7 à 5,3 %) | 1,8 % en moyenne (0,7 à 2,7 %) |
+| File de 3 ou plus | 0,2 à 1,2 % | 0,0 à 0,6 % |
+| Engagements défavorables hors nécessité | 187/763 = 24,5 % | 36/757 = 4,8 % |
+
+### Morts par cause (v0.6.0, vainqueur exclu)
+| Biome | Partie 1 | Partie 2 | Combat | Autres causes |
+|---|---|---|---|---|
+| Forêt & Rivière | 23/23 | 23/23 | 46/46 = 100 % | — |
+| Désert Aride | 23/23 | 23/23 | 46/46 = 100 % | — |
+| Ruines / Jungle | 23/23 | 23/23 | 46/46 = 100 % | — |
+| Toundra Gelée | 23/23 | 22/23 | 45/46 = 98 % | piège (poseur mort) 1 |
+| Volcan | 23/23 | 23/23 | 46/46 = 100 % | — |
+| **Total** | | | **229/230 = 99,6 %** | |
+
+Immobile près d'un combat : 0,00 s dans les 10 parties.
+
+### Limites connues (v0.6.0)
+- 3 parties sur 10 échouent à un test secondaire : deux fois le seuil de 8 % d'engagements défavorables (9,4 % et 9,9 %), une fois « esquives visibles » (aucune esquive dans une partie courte).
+- Les engagements défavorables restants viennent surtout de « Chasser » en fin de partie et de « Secourir un allié ».
+- Les captures « formation » ne montrent pas clairement un groupe côte à côte : le déclenchement automatique est peu sélectif.
+- La mesure de file indienne ne voit que les files serrées (moins de 1 m d'écart latéral).

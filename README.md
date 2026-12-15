@@ -165,6 +165,10 @@ Seuls les fichiers utilisés sont importés (`Assets/CubeAI/Resources/Q`, voir `
 Concepts : présentation de Warhorse Studios sur l'IA de *Kingdom Come: Deliverance II*
 (GOAP + Modular Behavior Trees). Implémentation : projet de démonstration indépendant.
 
+## v0.6.0 — Plus de files indiennes, combats évalués
+
+Chemins et destinations personnalisés, évitement latéral et formation de groupe côte à côte ; estimation des chances de victoire (groupe adverse, PV, armes, terrain) intégrée aux utilités et coûts GOAP, affichée dans les bulles et la fiche. Détails : [docs/hunger_games.md](docs/hunger_games.md).
+
 ## v0.5.0 — Vraie course et Hunger Games réalistes
 
 Vrai clip de course (emprunté à la version 2019 du pack, même squelette), gong et bain de sang à la Corne (meilleures armes au centre), meute des Carrières qui finit par se déchirer, canon et annonce du soir des tombés, jour/nuit, sponsors ciblés, Juges (festin, mur de feu, brouillard) quand l'arène stagne, finale au jour 6 (alliances rompues, champ resserré). 87 % des morts viennent des combats (10 parties, 74 à 98 % selon le biome). Détails : [docs/hunger_games.md](docs/hunger_games.md).

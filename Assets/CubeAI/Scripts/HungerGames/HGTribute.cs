@@ -250,8 +250,8 @@ public partial class HGTribute : MonoBehaviour
         var prey = knownEnemy && knownEnemy.alive ? knownEnemy : game.NearestEnemy(this, endgame ? 300 : 60, endgame);
         if (endgame) { var near = game.NearestEnemy(this, 300, true); if (near) prey = near; }
         if (prey && prey == spared && game.time < spareUntil) prey = null;
-        if (prey && (al == null || prey.alliance != al)) L.Add(("Chasser " + F(prey), HGF.TargetDown, 0.1f + pers.Aggressiveness * 0.45f + (endgame ? 0.65f : 0) + squeeze * 0.6f + (role == "chasseur" ? 0.25f : 0) + (Threat - prey.Threat) * 0.5f + (career ? 0.45f : 0) + (game.alive == 2 ? 1.6f : 0) + OddsMod(prey, 1.8f), prey, null));
-        L.Add(("Se terrer", HGF.Hidden, 0.12f + pers.N * 0.1f + sk.stealth * 0.1f, null, null));
+        if (prey && (al == null || prey.alliance != al)) L.Add(("Chasser " + F(prey), HGF.TargetDown, 0.1f + pers.Aggressiveness * 0.45f + (endgame ? 0.65f : 0) + squeeze * 0.6f + (role == "chasseur" ? 0.25f : 0) + (Threat - prey.Threat) * 0.5f + (career ? 0.45f : 0) + (game.alive == 2 ? 1.6f : 0) + (game.finale ? Mathf.Clamp01((game.time - game.dayLength * 6.5f) / (game.dayLength * 2f)) * 2.2f : 0) + OddsMod(prey, 1.8f), prey, null)); // finale : la traque monte avec le temps, les survivants se cherchent
+        L.Add(("Se terrer", HGF.Hidden, (0.12f + pers.N * 0.1f + sk.stealth * 0.1f) * (game.finale ? 0.3f : 1f), null, null));
         if (nearFight) L = L.Where(x => x.Item1.StartsWith("Fuir") || x.Item1.StartsWith("Riposter") || x.Item1.StartsWith("Éliminer") || x.Item1.StartsWith("Secourir") || x.Item1.StartsWith("Attaque groupée") || x.Item1.StartsWith("Se mettre") || x.Item1.StartsWith("Survivre") || x.Item1.StartsWith("Soigner") || x.Item1.StartsWith("Chasser") || (x.Item1 == "Boire" && thirst > 72) || (x.Item1 == "Manger" && hunger > 78)).ToList();
         return L;
     }

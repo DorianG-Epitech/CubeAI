@@ -64,6 +64,39 @@ public static class Nav
 
     static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
+    /// Coût personnalisé (HG v0.6.0) : bruit lisse propre à chaque tribut + surcoût des cellules proches des obstacles,
+    /// pour que deux tributs allant au même endroit ne suivent pas exactement la même ligne.
+    public static float PersonalCost = 0f; public static int PersonalSeed = 0;
+    static float[] clearance;
+    static void BuildClearance()
+    {
+        clearance = new float[W * H];
+        for (int z = 0; z < H; z++) for (int x = 0; x < W; x++)
+        {
+            int best = 4;
+            for (int r = 1; r <= 3 && best == 4; r++)
+                for (int dz = -r; dz <= r && best == 4; dz++) for (int dx = -r; dx <= r; dx++)
+                    if ((Mathf.Abs(dx) == r || Mathf.Abs(dz) == r) && !Walkable(x + dx, z + dz)) { best = r; break; }
+            clearance[z * W + x] = best;
+        }
+    }
+    static float Hash(int x, int z, int s) { unchecked { int h = x * 374761393 + z * 668265263 + s * 1274126177; h = (h ^ (h >> 13)) * 1103515245; h ^= h >> 16; return (h & 0xffff) / 65535f; } }
+    static float Smooth(float x, float z, int s)
+    {
+        int x0 = Mathf.FloorToInt(x), z0 = Mathf.FloorToInt(z); float fx = x - x0, fz = z - z0;
+        fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+        float a = Mathf.Lerp(Hash(x0, z0, s), Hash(x0 + 1, z0, s), fx), b = Mathf.Lerp(Hash(x0, z0 + 1, s), Hash(x0 + 1, z0 + 1, s), fx);
+        return Mathf.Lerp(a, b, fz);
+    }
+    static float CellCost(int x, int z)
+    {
+        if (PersonalCost <= 0) return 1f;
+        if (clearance == null || clearance.Length != W * H) BuildClearance();
+        float noise = Smooth(x / 9f, z / 9f, PersonalSeed) * 0.7f + Smooth(x / 3.5f, z / 3.5f, PersonalSeed + 101) * 0.3f;
+        float edge = clearance[z * W + x] <= 1 ? 0.35f : clearance[z * W + x] <= 2 ? 0.12f : 0f; // longe moins les obstacles
+        return 1f + PersonalCost * (noise * 1.6f + edge);
+    }
+
     public static List<Vector3> FindPath(Vector3 from, Vector3 to)
     {
         var res = new List<Vector3>();
@@ -92,7 +125,7 @@ public static class Nav
                 if (k >= 4 && (!Walkable(cx + DX[k], cz) || !Walkable(cx, cz + DZ[k]))) continue;
                 int nid = nz * W + nx;
                 if (Mathf.Abs(height[nid] - height[id]) > 0.45f) continue;
-                float ng = g[id] + (k < 4 ? 1f : 1.4142f);
+                float ng = g[id] + (k < 4 ? 1f : 1.4142f) * CellCost(nx, nz);
                 if (g.TryGetValue(nid, out var og) && og <= ng) continue;
                 g[nid] = ng; parent[nid] = id;
                 open.Add((ng + Heur(nx, nz, tx, tz), nid));

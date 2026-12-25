@@ -3,11 +3,11 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class HGCrate { public Vector3 pos; public GameObject go; public bool open; public bool sponsor, feast, best; }
+public class HGCrate { public Vector3 pos; public GameObject go; public bool open; public bool sponsor, feast, best; public int tier = 1; public string sponsorUser = ""; }
 public class HGTrap { public Vector3 pos; public HGTribute owner; public GameObject go; }
 
 /// Partie Hunger Games : arène aléatoire, 24 tributs, zone qui rétrécit, alliances, trahisons, HUD français.
-public class HGGame : MonoBehaviour
+public partial class HGGame : MonoBehaviour
 {
     public static HGBiome? ForcedBiome;
     public HGBiomeDef biome;
@@ -40,21 +40,42 @@ public class HGGame : MonoBehaviour
     // smoke
     bool smoke; float smokeT; int shots; string shotDir = "/workspace/cubeai/smoke/hg/v060/";
     float nextAllyCheck, nextSponsor = 25;
+    public bool liveMode; int lastCountdownSec = -1;
+    public string BannerText => banner; public float BannerTime => bannerT;
+    public void ShowBanner(string text, float sec = 5f) { banner = text; bannerT = sec; }
+    public List<string> FeedLines => feed; public List<HGPlacement> Placements => placements;
+    public Transform World => world; public HGTribute Follow { get => follow; set => follow = value; }
+    public Vector3 CamEuler { get => camEuler; set => camEuler = value; }
+    public float CamDist { get => camDist; set => camDist = value; }
+    public int Snap { get => snap; set => snap = value; }
+    public float Speed { get => speed; set => SetSpeed(value); }
+    public Vector3 LastFightPos => fights.Count > 0 ? (Vector3)fights[fights.Count - 1] : Vector3.zero;
+    public float LastFightTime => fights.Count > 0 ? fights[fights.Count - 1].w : -99f;
+    public System.Action<HGTribute, HGTribute> OnDeathEvent;
+    public System.Action<HGTribute> OnMatchEndEvent;
+    public System.Action<HGTribute, string, int> OnSponsorEvent;
+    public System.Action<string, Vector3> OnJudgesEvent;
 
     void Start()
     {
         var args = System.Environment.GetCommandLineArgs();
         smoke = args.Contains("-hgSmoke");
+        liveMode = liveMode || args.Contains("-hgLive") || args.Contains("-hgLiveSmoke") || HGLive.PendingLiveMode;
+        HGLive.PendingLiveMode = false;
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-hgArena" && System.Enum.TryParse<HGBiome>(args[i + 1], true, out var b)) ForcedBiome = b;
         HGResult.Smoke = smoke;
         if (smoke) { System.IO.Directory.CreateDirectory(shotDir); HGSmoke.Hook(); Screen.SetResolution(1600, 900, false); HGTribute.OnHitReaction = OnHitSmoke; }
         Application.targetFrameRate = 60;
+        HGAudio.Ensure(); HGVfx.Ensure();
+        if (liveMode) { var live = gameObject.AddComponent<HGLive>(); live.Attach(this); return; }
         NewMatch(ForcedBiome);
     }
 
     public void NewMatch(HGBiome? b)
     {
         if (world) { Destroy(world.gameObject); }
+        foreach (var mat in tintCache.Values) if (mat) Destroy(mat);
+        HGVfx.Ensure().Clear();
         occluders.Clear(); hiddenOcc.Clear(); tributes.Clear(); alliances.Clear(); crates.Clear(); trapsList.Clear(); water.Clear(); forage.Clear(); cover.Clear(); covers.Clear(); woodSrc.Clear(); stoneSrc.Clear(); highPts.Clear(); fights.Clear(); tintCache.Clear(); propCount = 0; feed.Clear(); placements.Clear(); highlights.Clear();
         rng = new System.Random();
         biome = HGBiomeDef.Get(b ?? (HGBiome)rng.Next(5));
@@ -192,8 +213,21 @@ public class HGGame : MonoBehaviour
         var holder = new GameObject(sponsor ? "Parachute sponsor" : "Caisse").transform; holder.SetParent(world, false); holder.position = p;
         var m = Q.Fit("Props/FBX/FarmCrate_Carrot", holder, new Vector3(0, 0.4f, 0), new Vector3(0.9f, 0.8f, 0.9f), true, true);
         if (!m) Box("caisse", p + Vector3.up * 0.4f, Vector3.one * 0.8f, new Color(.5f, .35f, .2f), 0, holder);
-        if (sponsor) { var chute = Box("parachute", p + Vector3.up * 2.2f, new Vector3(1.6f, 0.15f, 1.6f), new Color(.9f, .2f, .2f), 0, holder); Destroy(chute.GetComponent<Collider>()); }
-        crates.Add(new HGCrate { pos = p, go = holder.gameObject, sponsor = sponsor });
+        if (sponsor) { Destroy(holder.gameObject); var pgo = HGVfx.Ensure().SpawnParachuteVisual(world, p, 1); crates.Add(new HGCrate { pos = p, go = pgo, sponsor = true, tier = 1 }); return; }
+        crates.Add(new HGCrate { pos = p, go = holder.gameObject, sponsor = false });
+    }
+
+    public HGCrate SpawnSponsorCrate(HGTribute target, int tier, string gifterName)
+    {
+        if (!target || !target.alive) return null;
+        var p = HGArena.Ground(target.transform.position + new Vector3((float)rng.NextDouble() * 4 - 2, 0, (float)rng.NextDouble() * 4 - 2));
+        var go = HGVfx.Ensure().SpawnParachuteVisual(world, p, tier);
+        var cr = new HGCrate { pos = p, go = go, sponsor = true, best = tier >= 2, tier = tier, sponsorUser = gifterName ?? "" };
+        crates.Add(cr);
+        SponsorDrops++;
+        HGAudio.Ensure().Play("sponsor", 0.7f);
+        OnSponsorEvent?.Invoke(target, gifterName ?? "", tier);
+        return cr;
     }
 
     void SpawnTributes()
@@ -285,7 +319,7 @@ public class HGGame : MonoBehaviour
         int roll = rng.Next(4);
         if (c.sponsor || c.feast || roll == 0) { var pool = c.best || c.feast ? HGWeapon.All.Where(x => x.ranged || x.dmg >= 12).ToArray() : HGWeapon.All.Where(x => !x.ranged && x.dmg < 12).ToArray(); var w = pool[rng.Next(pool.Length)]; if (t.weapon == HGWeapon.Fists || w.dmg > t.weapon.dmg) t.Equip(w); }
         if (c.feast) { t.kits += 1; t.food += 2; t.water += 2; Feed($"{t.tName} s'empare d'un sac du festin !"); return; }
-        if (c.sponsor) { t.kits += 1; t.food += 2; t.water += 2; Feed($"Cadeau des sponsors pour {t.tName} !"); }
+        if (c.sponsor) { t.kits += c.tier >= 2 ? 2 : 1; t.food += c.tier >= 3 ? 3 : 2; t.water += c.tier >= 3 ? 3 : 2; if (c.tier >= 3) { t.hp = Mathf.Min(100, t.hp + 45); t.bleeding = 0; t.stamina = 100; } else if (c.tier == 1) { t.hp = Mathf.Min(100, t.hp + 20); } string from = string.IsNullOrEmpty(c.sponsorUser) ? "des sponsors" : "de " + c.sponsorUser; Feed($"Parachute {from} reçu par {t.tName} !"); }
         else if (roll == 1) t.kits += 1; else if (roll == 2) t.food += 2; else { t.water += 1; t.kits += 1; }
     }
     public void PlaceTrap(HGTribute t, Vector3 p)
@@ -341,6 +375,9 @@ public class HGGame : MonoBehaviour
         lastDeathT = time; fallenToday.Add($"{t.tName} (D{t.district})"); if (time < 60) BloodbathDeaths++; Debug.Log($"[HG] mort à t={time:0}s : {t.tName} — {t.deathCause}");
         placements.Insert(0, new HGPlacement { rank = alive + 1, model = t.model, name = t.tName, district = t.district, kills = t.kills, cause = t.deathCause, killer = t.killedBy, time = time });
         Feed($"BOUM ! Coup de canon : {t.tName} (D{t.district}) est mort — {t.deathCause}{(by ? " par " + by.tName : "")}. {alive} restants.");
+        HGAudio.Ensure().Play("cannon", 0.75f);
+        HGVfx.Ensure().CannonBeam(t.transform.position);
+        OnDeathEvent?.Invoke(t, by);
         highlights.Add($"{(int)(time / 60)}:{(int)time % 60:00} {t.tName} meurt ({t.deathCause}{(by ? ", " + by.tName : "")})");
         if (t.alliance != null) { t.alliance.members.Remove(t); if (t.alliance.members.Count(m => m.alive) < 2) { foreach (var m in t.alliance.members) m.alliance = null; alliances.Remove(t.alliance); } t.alliance = null; }
         foreach (var o in tributes) if (o.target == t) o.target = null;
@@ -420,7 +457,7 @@ public class HGGame : MonoBehaviour
         {
             dayAnnounced = Day + 1; Announcements++;
             banner = fallenToday.Count == 0 ? $"Nuit {Day} — l'hymne de Panem résonne. Aucun tribut n'est tombé aujourd'hui." : $"Nuit {Day} — l'hymne de Panem. Dans le ciel, les visages des tombés du jour : " + string.Join(", ", fallenToday);
-            bannerT = 6; Feed(banner); fallenToday.Clear();
+            bannerT = 6; Feed(banner); fallenToday.Clear(); HGAudio.Ensure().Play("anthem", 0.55f);
             if (smoke && !announceShot && pendShot == null) { announceShot = true; SetSpeed(1); SmokeCapture($"v050_05_annonce_{biome.id}", 0.3f, 0.3f); }
         }
     }
@@ -470,7 +507,7 @@ public class HGGame : MonoBehaviour
             feastT = 60; JudgesFeasts++;
             for (int i = 0; i < 5; i++) { float a = i / 5f * Mathf.PI * 2; SpawnCrate(cornucopia + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.5f, true); crates[crates.Count - 1].feast = true; crates[crates.Count - 1].sponsor = false; }
             Feed("Claudius Templesmith : « Demain à l'aube… non, MAINTENANT : un festin vous attend à la Corne d'abondance ! Chacun y trouvera ce dont il a désespérément besoin. »");
-            JudgesShot("festin", cornucopia);
+            HGAudio.Ensure().Play("judges", 0.7f); OnJudgesEvent?.Invoke("festin", cornucopia); JudgesShot("festin", cornucopia);
         }
         else if (kind == 1)
         {
@@ -483,7 +520,7 @@ public class HGGame : MonoBehaviour
             fireWall.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(1, .45f, .08f));
             var l = fireWall.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1, .5f, .15f); l.range = 25; l.intensity = 3;
             Feed("Les Juges embrasent l'arène : un mur de feu avance et rabat les tributs vers le centre !");
-            JudgesShot("incendie", firePos);
+            HGAudio.Ensure().Play("judges", 0.7f); OnJudgesEvent?.Invoke("incendie", firePos); JudgesShot("incendie", firePos);
         }
         else
         {
@@ -491,6 +528,37 @@ public class HGGame : MonoBehaviour
             Feed("Un brouillard épais tombe sur l'arène : on ne voit plus qu'à quelques mètres, les rencontres se font à bout portant.");
         }
     }
+    public void TriggerJudgesEvent(int kind)
+    {
+        if (alive <= 2) return;
+        nextJudges = time + 55; judgesEvents++;
+        if (kind == 0)
+        {
+            feastT = 60; JudgesFeasts++;
+            for (int i = 0; i < 5; i++) { float a = i / 5f * Mathf.PI * 2; SpawnCrate(cornucopia + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.5f, false); crates[crates.Count - 1].feast = true; crates[crates.Count - 1].best = true; }
+            Feed("FESTIN DES JUGES à la Corne d'abondance !"); ShowBanner("FESTIN À LA CORNE D'ABONDANCE !", 5f);
+            HGAudio.Ensure().Play("judges", 0.7f); OnJudgesEvent?.Invoke("festin", cornucopia);
+        }
+        else if (kind == 1 && fireT <= 0)
+        {
+            var crowd = tributes.Where(t => t.alive).Select(t => t.transform.position).Aggregate(Vector3.zero, (a2, b2) => a2 + b2) / Mathf.Max(1, alive);
+            var from = crowd - zoneCenter; from.y = 0; if (from.sqrMagnitude < 1) from = Vector3.right;
+            fireDir = -from.normalized; firePos = zoneCenter - fireDir * (zoneRadius * 0.95f); fireT = 45; JudgesFires++;
+            fireWall = GameObject.CreatePrimitive(PrimitiveType.Cube); fireWall.name = "Mur de feu des Juges"; Destroy(fireWall.GetComponent<Collider>()); fireWall.transform.SetParent(world, true);
+            fireWall.transform.localScale = new Vector3(90, 2.4f, 1.2f); fireWall.transform.rotation = Quaternion.LookRotation(fireDir);
+            fireWall.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(1, .45f, .08f));
+            var l = fireWall.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1, .5f, .15f); l.range = 25; l.intensity = 3;
+            Feed("LES JUGES : MUR DE FEU !"); ShowBanner("LES JUGES : MUR DE FEU !", 5f);
+            HGAudio.Ensure().Play("judges", 0.7f); OnJudgesEvent?.Invoke("incendie", firePos);
+        }
+        else
+        {
+            fogT = 40; JudgesFogs++; RenderSettings.fogEndDistance = 28;
+            Feed("LES JUGES : BROUILLARD ÉPAIS !"); ShowBanner("LES JUGES : BROUILLARD ÉPAIS !", 5f);
+            HGAudio.Ensure().Play("judges", 0.7f); OnJudgesEvent?.Invoke("brouillard", zoneCenter);
+        }
+    }
+
     void JudgesShot(string what, Vector3 at)
     {
         if (!smoke || judgesShot || pendShot != null) return;
@@ -501,9 +569,9 @@ public class HGGame : MonoBehaviour
 
     void Update()
     {
-        Controls();
+        if (!liveMode) Controls();
         if (!running) return;
-        if (countdown > 0) { countdown -= Time.deltaTime; if (countdown <= 0) { Feed("GONG ! Les Hunger Games commencent. Bain de sang à la Corne d'abondance !"); highlights.Add("0:00 Gong"); } if (smoke) SmokeTick(); return; }
+        if (countdown > 0) { int sec = Mathf.CeilToInt(countdown); if (sec != lastCountdownSec && sec <= 3 && sec > 0) { lastCountdownSec = sec; HGAudio.Ensure().Play("tick", 0.6f); } countdown -= Time.deltaTime; if (countdown <= 0) { lastCountdownSec = -1; HGAudio.Ensure().Play("gong", 0.85f); Feed("GONG ! Les Hunger Games commencent. Bain de sang à la Corne d'abondance !"); highlights.Add("0:00 Gong"); } if (smoke) SmokeTick(); return; }
         time += Time.deltaTime;
         DayNight(); Judges(); Finale(); if (bannerT > 0) bannerT -= Time.unscaledDeltaTime;
         if (time > 30) cornucopiaDanger = true;
@@ -544,6 +612,8 @@ public class HGGame : MonoBehaviour
         HGResult.placements = new List<HGPlacement>(placements); HGResult.highlights = new List<string>(highlights);
         Debug.Log($"[HG] FIN : vainqueur {v.tName} D{v.district} kills={v.kills} alliances={allianceCount} trahisons={betrayalCount} durée={time:0}s arène={biome.nom}");
         follow = v;
+        HGAudio.Ensure().Play("victory", 0.8f);
+        if (liveMode) { OnMatchEndEvent?.Invoke(v); yield break; }
         SmokeEnd(v);
         yield return new WaitForSecondsRealtime(smoke ? 1.5f : 4f);
         Time.timeScale = 1;
@@ -562,6 +632,7 @@ public class HGGame : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape)) follow = null;
         if (Input.GetKeyDown(KeyCode.I)) showInspector = !showInspector;
         if (Input.GetKeyDown(KeyCode.B)) showBubbles = !showBubbles;
+        if (Input.GetKeyDown(KeyCode.M)) HGAudio.Ensure().ToggleMute();
         if (Input.GetMouseButtonDown(0) && GUIUtility.hotControl == 0)
         {
             var ray = cam.ScreenPointToRay(Input.mousePosition);
@@ -657,6 +728,7 @@ public class HGGame : MonoBehaviour
 
     void OnGUI()
     {
+        if (liveMode) return;
         if (Event.current.type == EventType.Repaint) Bubbles();
         if (box == null)
         {

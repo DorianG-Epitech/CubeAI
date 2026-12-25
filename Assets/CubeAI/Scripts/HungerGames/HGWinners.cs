@@ -127,6 +127,7 @@ public class HGWinners : MonoBehaviour
 /// Lanceur depuis le village : bouton « Hunger Games » (et F9).
 public class HGLauncher : MonoBehaviour
 {
-    void Update() { if (Input.GetKeyDown(KeyCode.F10)) SceneManager.LoadScene("HungerGamesArena"); }
+    void Update() { if (Input.GetKeyDown(KeyCode.F10)) SceneManager.LoadScene("HungerGamesArena");
+        if (Input.GetKeyDown(KeyCode.F11)) { HGLive.PendingLiveMode = true; SceneManager.LoadScene("HungerGamesArena"); } }
     void OnGUI() { if (GUI.Button(new Rect(Screen.width - 190, Screen.height - 44, 180, 34), "▶ Hunger Games (F10)")) SceneManager.LoadScene("HungerGamesArena"); }
 }

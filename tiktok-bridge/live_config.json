@@ -1,0 +1,10 @@
+{
+  "udpPort": 9876,
+  "lobbySeconds": 60,
+  "victorySeconds": 18,
+  "matchSpeed": 1.25,
+  "likesPerEvent": 500,
+  "tier2Diamonds": 20,
+  "tier3Diamonds": 100,
+  "offlineSimulator": false
+}

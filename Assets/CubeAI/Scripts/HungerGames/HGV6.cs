@@ -27,6 +27,24 @@ public partial class HGTribute
 
     public bool IsFoe(HGTribute o) => o != this && o.alive && (alliance == null || o.alliance != alliance);
 
+    /// Sélectionne la meilleure proie chassable : privilégie un adversaire contre lequel les chances sont >= OddsMin.
+    public HGTribute BestPrey(bool endgame)
+    {
+        float maxR = endgame ? 300f : 60f;
+        HGTribute bestGood = null; float bestGoodD = float.MaxValue;
+        HGTribute bestAny = null; float bestAnyD = float.MaxValue;
+        foreach (var o in game.tributes)
+        {
+            if (!IsFoe(o) || (o == spared && game.time < spareUntil)) continue;
+            float d = Dist(o.transform.position);
+            if (d > maxR || (!endgame && !game.CanSee(this, o, VisionRange + 12f) && o != knownEnemy)) continue;
+            float p = EstimateOdds(o, out _, out _, out _);
+            if ((p >= OddsMin || Necessity(o) != null) && d < bestGoodD) { bestGoodD = d; bestGood = o; }
+            if (d < bestAnyD) { bestAnyD = d; bestAny = o; }
+        }
+        return bestGood ?? bestAny;
+    }
+
     /// Chances de victoire si l'on engage « foe » : force de notre camp (alliés à portée) contre le groupe adverse complet,
     /// modulée par le terrain (hauteur, couvert, pente, ravin/eau, feu, zone, piège, portée, nuit, embuscade).
     public float EstimateOdds(HGTribute foe, out string detail, out int nUs, out int nThem)

@@ -251,3 +251,32 @@ Immobile près d'un combat : 0,00 s dans les 10 parties.
 - Les engagements défavorables restants viennent surtout de « Chasser » en fin de partie et de « Secourir un allié ».
 - Les captures « formation » ne montrent pas clairement un groupe côte à côte : le déclenchement automatique est peu sélectif.
 - La mesure de file indienne ne voit que les files serrées (moins de 1 m d'écart latéral).
+
+
+---
+
+## Nouveautés v0.7.0 — Audit complet, Audio/VFX, IA affinée & Mode Live TikTok 24/7
+
+Voir l'audit détaillé dans [`docs/v070_audit.md`](v070_audit.md) et le guide complet du mode Live dans [`docs/live_tiktok.md`](live_tiktok.md).
+
+### Améliorations gameplay, IA & stabilité
+- **Correction des engagements défavorables tardifs** : ajout de `BestPrey` (priorise les cibles avec `EstimateOdds >= 42 %`), garde sur `Chasser` hors nécessité, et prise en compte réelle des chances de victoire dans `Secourir un allié`. Les engagements défavorables hors nécessité passent de **4,8 %** (v0.6.0) à **2,9 %** en classique et **1,5 %** en mode Live.
+- **Retour d'une létalité de survie réaliste** : la faim, la soif et l'hypothermie redeviennent mortelles à partir du jour 4,5 (à rythme modéré), tout en gardant le combat très largement majoritaire (**88,7 %** sur les 5 biomes, **91,3 %** en mode Live).
+- **Audio procédural (`HGAudio.cs`)** : coups de canon à chaque mort, gong du départ, tics 3-2-1, impacts d'armes & coups critiques, tirs à l'arc, carillon sponsor, cor des Juges, hymne du soir, fanfare de victoire, son `!join` et nappe d'ambiance (touche `M` pour couper).
+- **VFX de combat & parachutes (`HGVfx.cs`)** : éclats d'impact, dégâts flottants (`-24`, `-35 !`), faisceau lumineux vertical au canon, vraie coupole de parachute argenté qui descend du ciel, anneau cyan lumineux sous les tributs spectateurs.
+- **Stabilité 24/7 (fuite mémoire corrigée)** : destruction propre des matériaux clonés dans `tintCache` + `HGVfx.Clear()` + `Resources.UnloadUnusedAssets()` entre chaque partie. Mémoire mesurée stable sur 3 parties consécutives (**4,8 → 5,5 → 5,1 Mo**).
+
+### Mode Live TikTok 9:16 (`HGLive*` + `tiktok-bridge/`)
+- Rendu vertical **1080×1920** avec *safe zone* basse pour le chat TikTok, **caméra réalisateur automatique** (`HGLiveDirector`), **boucle infinie** Lobby → Partie → Victoire → Lobby, **Hall of Fame persistant** sur disque.
+- Commandes chat (`!join`, `!vote`, `!stats`), **cadeaux TikTok → 3 paliers de parachutes sponsors**, jauge de likes, et **pont Node.js** (`tiktok-live-connector` v2.6.0) + simulateur hors-ligne (`F9`).
+
+### Résultats des tests v0.7.0
+
+| Mode / Biomes | Morts combat | File indienne | Engagements défavorables | Inactif en combat | Durée | Tests |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Live 9:16 (3 parties consécutives)** | **91,3 %** (63/69) | **0,87 %** | **1,5 %** (3/196) | **0,00 s** | 7m29 – 10m26 | **6/6 PASS** (mémoire 4,8→5,1 Mo) |
+| **Forêt & Rivière** | 83 % (19/23) | 1,6 % | 2,2 % (2/90) | 0,00 s | 10m31 | **57/57 PASS** |
+| **Désert Aride** | 100 % (23/23) | 0,7 % | 2,9 % (2/68) | 0,00 s | 8m30 | **57/57 PASS** |
+| **Toundra Gelée** | 61 % (14/23) | 2,0 % | 0,0 % (0/60) | 0,00 s | 11m03 | **57/57 PASS** |
+| **Volcan** | 100 % (23/23) | 1,7 % | 9,1 % (5/55) | 0,00 s | 4m56 | 56/57 PASS |
+| **Ruines / Jungle** | 100 % (23/23) | 0,7 % | 0,0 % (0/40) | 0,00 s | 7m49 | **57/57 PASS** |

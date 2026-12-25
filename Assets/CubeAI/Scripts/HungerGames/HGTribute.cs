@@ -8,7 +8,7 @@ using UnityEngine;
 public partial class HGTribute : MonoBehaviour
 {
     public HGGame game;
-    public string tName, model; public int district, kills, betrayals, index;
+    public string tName, model; public int district, kills, betrayals, index; public bool isViewer; public string viewerHandle = "";
     public HGArchetype arch; public HGSkills sk; public Personality pers;
     public float hp = 100, hunger = 0, thirst = 0, stamina = 100, exposure = 0, bleeding = 0, morale = 70;
     public bool alive = true, hidden; public float deathTime; public string deathCause = "", killedBy = "";
@@ -227,7 +227,7 @@ public partial class HGTribute : MonoBehaviour
         }
         if (al != null)
         {
-            if (al.HelpActive(game.time) && al.helpVictim != this) L.Add(("Secourir " + F(al.helpVictim), HGF.AllyHelped, 0.95f + pers.A * 0.35f + pers.Bravery * 0.3f - (1 - hpN) * 0.6f, al.helpAttacker, al.helpVictim));
+            if (al.HelpActive(game.time) && al.helpVictim != this && al.helpAttacker && al.helpAttacker.alive) { float pH = EstimateOdds(al.helpAttacker, out _, out _, out _); if (pH >= OddsMin || Necessity(al.helpAttacker) != null || pers.Bravery + pers.A > 1.65f) L.Add(("Secourir " + F(al.helpVictim), HGF.AllyHelped, 0.95f + pers.A * 0.35f + pers.Bravery * 0.3f - (1 - hpN) * 0.6f + OddsMod(al.helpAttacker, 1.8f), al.helpAttacker, al.helpVictim)); }
             var hurt = al.Alive.Where(m => m != this && m.hp < 55).OrderBy(m => m.hp).FirstOrDefault();
             if (hurt && kits > 0) L.Add(("Soigner " + F(hurt), HGF.AllyHelped, 0.45f + pers.A * 0.5f + (1 - hurt.hp / 100f) * 0.4f, null, hurt));
             var hungry = al.Alive.FirstOrDefault(m => m != this && (m.hunger > 60 || m.thirst > 70) && m.food == 0);
@@ -247,10 +247,9 @@ public partial class HGTribute : MonoBehaviour
         if (water == 0) L.Add(("Faire des réserves d'eau", HGF.HasWater, 0.3f + pers.C * 0.2f + (role == "cueilleur" ? 0.25f : 0) + (game.biome.id == HGBiome.DesertAride || game.biome.id == HGBiome.Volcan ? 0.2f : 0), null, null));
         if (game.time > scoutedUntil) L.Add(("Repérer le terrain", HGF.Scouted, 0.12f + sk.tactics * 0.35f + (role == "éclaireur" ? 0.3f : 0), null, null));
         if (traps == 0 && sk.crafting > 0.4f) L.Add(("Piéger un sentier", HGF.TrapSet, 0.18f + sk.crafting * 0.4f + (role == "trappeur" ? 0.3f : 0), null, null));
-        var prey = knownEnemy && knownEnemy.alive ? knownEnemy : game.NearestEnemy(this, endgame ? 300 : 60, endgame);
-        if (endgame) { var near = game.NearestEnemy(this, 300, true); if (near) prey = near; }
+        var prey = BestPrey(endgame);
         if (prey && prey == spared && game.time < spareUntil) prey = null;
-        if (prey && (al == null || prey.alliance != al)) L.Add(("Chasser " + F(prey), HGF.TargetDown, 0.1f + pers.Aggressiveness * 0.45f + (endgame ? 0.65f : 0) + squeeze * 0.6f + (role == "chasseur" ? 0.25f : 0) + (Threat - prey.Threat) * 0.5f + (career ? 0.45f : 0) + (game.alive == 2 ? 1.6f : 0) + (game.finale ? Mathf.Clamp01((game.time - game.dayLength * 6.5f) / (game.dayLength * 2f)) * 2.2f : 0) + OddsMod(prey, 1.8f), prey, null)); // finale : la traque monte avec le temps, les survivants se cherchent
+        if (prey && (al == null || prey.alliance != al)) { float pP = EstimateOdds(prey, out _, out _, out _); if (pP >= OddsMin || Necessity(prey) != null) L.Add(("Chasser " + F(prey), HGF.TargetDown, 0.1f + pers.Aggressiveness * 0.45f + (endgame ? 0.65f : 0) + squeeze * 0.6f + (role == "chasseur" ? 0.25f : 0) + (Threat - prey.Threat) * 0.5f + (career ? 0.45f : 0) + (game.alive == 2 ? 1.6f : 0) + (game.finale ? Mathf.Clamp01((game.time - game.dayLength * 6.5f) / (game.dayLength * 2f)) * 2.2f : 0) + OddsMod(prey, 1.8f), prey, null)); } // finale : la traque monte avec le temps, les survivants se cherchent
         L.Add(("Se terrer", HGF.Hidden, (0.12f + pers.N * 0.1f + sk.stealth * 0.1f) * (game.finale ? 0.3f : 1f), null, null));
         if (nearFight) L = L.Where(x => x.Item1.StartsWith("Fuir") || x.Item1.StartsWith("Riposter") || x.Item1.StartsWith("Éliminer") || x.Item1.StartsWith("Secourir") || x.Item1.StartsWith("Attaque groupée") || x.Item1.StartsWith("Se mettre") || x.Item1.StartsWith("Survivre") || x.Item1.StartsWith("Soigner") || x.Item1.StartsWith("Chasser") || (x.Item1 == "Boire" && thirst > 72) || (x.Item1 == "Manger" && hunger > 78)).ToList();
         return L;
@@ -310,9 +309,9 @@ public partial class HGTribute : MonoBehaviour
         thirst = Mathf.Min(100, thirst + day * 48 * heat * (1.2f - sk.survival * 0.4f) * (running ? 1.2f : 1));
         if (game.biome.id == HGBiome.ToundraGelee) exposure = Mathf.Min(100, exposure + day * 30 * (1.1f - sk.survival * 0.5f) * (running ? 0.6f : 1) * (hidden && cover != null ? 0.5f : 1));
         if (game.biome.id == HGBiome.Volcan && hp > 15 && Random.value < dt * 0.02f) Hurt(3, null, "brûlures (cendres)"); // les cendres blessent, n'achèvent pas
-        if (hunger >= 100 && (hp > 25 || game.time > game.dayLength * 8.5f)) Hurt(dt * 0.4f, null, "famine"); // la faim affaiblit, elle n'achève qu'en toute fin de partie
-        if (thirst >= 100 && (hp > 25 || game.time > game.dayLength * 8.5f)) Hurt(dt * 0.6f, null, "déshydratation"); // la soif affaiblit, elle n'achève qu'en toute fin de partie
-        if (exposure >= 100 && (hp > 25)) Hurt(dt * 0.5f, null, "hypothermie"); // le froid affaiblit ; il ne tue que la nuit, en toute fin de partie
+        if (hunger >= 100 && (hp > 22 || game.time > game.dayLength * 4.5f)) Hurt(dt * 0.35f, null, "famine"); // la faim affaiblit puis peut tuer à partir du jour 5
+        if (thirst >= 100 && (hp > 22 || game.time > game.dayLength * 4.5f)) Hurt(dt * 0.48f, null, "déshydratation"); // la soif affaiblit puis peut tuer à partir du jour 5
+        if (exposure >= 100 && (hp > 22 || game.Night && game.time > game.dayLength * 4.5f)) Hurt(dt * 0.35f, null, "hypothermie"); // le froid affaiblit ; peut tuer la nuit à partir du jour 5
         if (bleeding > 0) { Hurt(dt * bleeding, null, "hémorragie"); bleeding = Mathf.Max(0, bleeding - dt * 0.05f * (1 + sk.survival)); }
         if (!game.InZone(pos, 0) && hp > 12) Hurt(dt * game.zoneDps, null, "champ de force"); // le champ de force rabat et blesse, il n'achève pas (filet de sécurité : jour 9, HGGame)
         if (running && vel > 0.5f) stamina -= dt * 9f * (1.35f - sk.stamina);
@@ -764,7 +763,7 @@ public partial class HGTribute : MonoBehaviour
         Play("Attack", true, 0.1f);
         if (alliance != null && alliance == t.alliance) { game.Betray(this, t, "trahison en plein combat"); }
         hidden = false;
-        if (weapon.ranged) { game.Arrow(this, t); pendT = 0.25f; }
+        if (weapon.ranged) { game.Arrow(this, t); HGAudio.Ensure().Play("arrow", 0.5f); pendT = 0.25f; }
         else pendT = curAnim == "SwordSlash" ? 0.3f : 0.24f; // impact du clip Punch (~40 % de 0,75 s)
         pendTarget = t; pendAmbush = ambush; NoteEngagement(t);
     }
@@ -791,6 +790,8 @@ public partial class HGTribute : MonoBehaviour
                 if (dist > weapon.range + 0.05f || ang > 50) BadHits.Add($"{weapon.name} {dist:0.00} m {ang:0}°");
             }
             t.Hurt(dmg, this, weapon == HGWeapon.Fists ? "roué de coups" : "tué à l'arme (" + weapon.name + ")");
+            HGVfx.Ensure().HitBurst(t.transform.position, dmg, pendAmbush || dmg >= 26);
+            HGAudio.Ensure().Play(pendAmbush || dmg >= 26 ? "crit" : "hit", 0.45f);
         }
         else if (!weapon.ranged)
         {

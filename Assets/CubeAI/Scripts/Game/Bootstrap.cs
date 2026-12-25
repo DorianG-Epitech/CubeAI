@@ -8,7 +8,7 @@ public class Bootstrap : MonoBehaviour
         var hgArgs = System.Environment.GetCommandLineArgs();
         if (!HGBoot.done) { HGBoot.done = true;
             if (System.Array.IndexOf(hgArgs, "-hgWinnersTest") >= 0) { UnityEngine.SceneManagement.SceneManager.LoadScene("HungerGamesWinners"); return; }
-            if (System.Array.IndexOf(hgArgs, "-hgMode") >= 0 || System.Array.IndexOf(hgArgs, "-hgSmoke") >= 0 || System.Array.IndexOf(hgArgs, "-hgArena") >= 0) { UnityEngine.SceneManagement.SceneManager.LoadScene("HungerGamesArena"); return; } }
+            if (System.Array.IndexOf(hgArgs, "-hgMode") >= 0 || System.Array.IndexOf(hgArgs, "-hgSmoke") >= 0 || System.Array.IndexOf(hgArgs, "-hgArena") >= 0 || System.Array.IndexOf(hgArgs, "-hgLive") >= 0 || System.Array.IndexOf(hgArgs, "-hgLiveSmoke") >= 0 || System.Array.IndexOf(hgArgs, "-hgLiveSim") >= 0) { UnityEngine.SceneManagement.SceneManager.LoadScene("HungerGamesArena"); return; } }
         gameObject.AddComponent<HGLauncher>();
         Application.targetFrameRate = 60;
         QualitySettings.vSyncCount = 0;

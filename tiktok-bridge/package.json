@@ -1,0 +1,14 @@
+{
+  "name": "cubeai-tiktok-bridge",
+  "version": "0.7.0",
+  "description": "Pont TikTok LIVE vers CubeAI Hunger Games (UDP JSON local)",
+  "type": "module",
+  "main": "bridge.js",
+  "scripts": {
+    "start": "node bridge.js",
+    "test-udp": "node bridge.js --test"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.6.0"
+  }
+}

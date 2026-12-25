@@ -180,3 +180,10 @@ Buts notés par utilité (besoins, personnalité, compétences, menaces, allianc
 ## v0.3.0 — Mode Hunger Games
 
 Bouton « ▶ Hunger Games (F10) » dans le village (ou `-hgMode`, `-hgArena <ForetRiviere|DesertAride|ToundraGelee|RuinesJungle|Volcan>`) : 24 tributs aléatoires (Ultimate Animated Character Pack, Quaternius CC0) avec personnalité OCEAN/MBTI, 9 compétences inégales, GOAP de survie et de combat, alliances / solitaires / trahisons, 5 arènes aléatoires, zone qui rétrécit et scène des vainqueurs. Détails : [docs/hunger_games.md](docs/hunger_games.md). Test automatique : `-hgSmoke` (32 vérifications par partie, 160/160 sur les 5 arènes).
+
+
+## Mode Live TikTok 24/7 (v0.7.0)
+
+CubeAI inclut un mode **Hunger Games Live TikTok (9:16 — 1080×1920)** avec boucle automatique infinie, caméra réalisateur, commandes chat (`!join`, `!vote`, `!stats`), cadeaux TikTok convertis en parachutes sponsors, Hall of Fame persistant, audio procédural et VFX de combat, accompagné de son pont Node.js (`tiktok-bridge/`).
+
+Voir le guide complet en français : [`docs/live_tiktok.md`](docs/live_tiktok.md) et l'audit v0.7.0 : [`docs/v070_audit.md`](docs/v070_audit.md).

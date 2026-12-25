@@ -166,8 +166,8 @@ public class HGLive : MonoBehaviour
 
         HGLiveHallOfFame.RecordMatch(Game.tributes, winner);
         string wName = winner ? winner.tName : "?";
-        ShowAlert($"🏆 VAINQUEUR : {wName}", $"District {winner?.district} · {winner?.kills} kills · {Game.biome.nom}", new Color(1f, 0.85f, 0.2f), Config.victorySeconds);
-        PushFeed($"🏆 {wName} remporte la partie #{MatchNumber} ({winner?.kills} kills) !");
+        ShowAlert($"VAINQUEUR : {wName}", $"District {winner?.district} · {winner?.kills} kills · {Game.biome.nom}", new Color(1f, 0.85f, 0.2f), Config.victorySeconds);
+        PushFeed($"{wName} remporte la partie #{MatchNumber} ({winner?.kills} kills) !");
 
         // Métriques par partie pour le suivi 24/7
         int combat = Game.Placements.Count(p => p.rank > 1 && !string.IsNullOrEmpty(p.killer));
@@ -321,7 +321,7 @@ public class HGLive : MonoBehaviour
                 {
                     string p = parts[i].ToLowerInvariant();
                     if (p.StartsWith("car")) arch = HGArchetype.Carriere;
-                    else if (p.StartsWith("arc")) arch = HGArchetype.Archer;
+                    else if (p.StartsWith("arc") || p.StartsWith("chas") || p.StartsWith("strat")) arch = HGArchetype.Stratege;
                     else if (p.StartsWith("ass")) arch = HGArchetype.Assassin;
                     else if (p.StartsWith("soi")) arch = HGArchetype.Soigneur;
                     else if (p.StartsWith("str")) arch = HGArchetype.Stratege;
@@ -372,7 +372,7 @@ public class HGLive : MonoBehaviour
         CurrentViewers.Add(j);
         TotalJoins++;
         HGAudio.Ensure().Play("join", 0.5f);
-        PushFeed($"🎟️ {j.handle} rejoint l'arène (D{slot.district}) !");
+        PushFeed($"{j.handle} rejoint l'arène (D{slot.district}) !");
     }
 
     public void HandleGift(string user, string giftName, int diamonds, int count)
@@ -382,7 +382,7 @@ public class HGLive : MonoBehaviour
         TotalGifts++;
         if (Phase != LivePhase.Match)
         {
-            PushFeed($"🎁 {user} envoie {giftName} ({totalDiamonds}💎) — merci !");
+            PushFeed($"[SPONSOR] {user} envoie {giftName} ({totalDiamonds} diam.) — merci !");
             return;
         }
         // Cible : propre tribut du donateur > tribut spectateur en détresse > tribut vivant le plus en détresse
@@ -393,8 +393,8 @@ public class HGLive : MonoBehaviour
 
         Game.SpawnSponsorCrate(target, tier, user);
         string item = tier >= 3 ? "COLIS VIP (Arme + Soin max)" : tier == 2 ? "ARME + KIT" : "VIVRES + SOIN";
-        ShowAlert($"🎁 SPONSOR {user}", $"{giftName} ({totalDiamonds}💎) → {item} pour {target.tName} !", tier >= 3 ? new Color(1f, 0.82f, 0.15f) : new Color(0.35f, 0.85f, 1f), 4.5f);
-        PushFeed($"🎁 {user} ({giftName}) sponsorise {target.tName} ({item}) !");
+        ShowAlert($"[SPONSOR] SPONSOR {user}", $"{giftName} ({totalDiamonds} diam.) → {item} pour {target.tName} !", tier >= 3 ? new Color(1f, 0.82f, 0.15f) : new Color(0.35f, 0.85f, 1f), 4.5f);
+        PushFeed($"[SPONSOR] {user} ({giftName}) sponsorise {target.tName} ({item}) !");
         Director.FocusMoment(target, 4f, 9f);
         if (tier >= 3 && Game.alive > 4) Game.TriggerJudgesEvent(0); // gros cadeau : déclenche aussi un festin !
         if (LiveSmoke && !shotSponsor) { shotSponsor = true; StartCoroutine(CaptureAfter("v070_03_live_sponsor_banner", 0.35f)); }
@@ -410,14 +410,14 @@ public class HGLive : MonoBehaviour
             {
                 var target = Game.tributes.Where(t => t && t.alive).OrderBy(t => t.hp).FirstOrDefault();
                 if (target) Game.SpawnSponsorCrate(target, 1, "la communauté ❤️");
-                ShowAlert("❤️ OBJECTIF LIKES ATTEINT !", "Parachute communautaire largué dans l'arène !", new Color(1f, 0.35f, 0.55f), 4f);
+                ShowAlert("OBJECTIF LIKES ATTEINT !", "Parachute communautaire largué dans l'arène !", new Color(1f, 0.35f, 0.55f), 4f);
             }
         }
     }
 
     public void HandleFollow(string user)
     {
-        PushFeed($"⭐ Merci {user} pour le follow !");
+        PushFeed($"Merci {user} pour le follow !");
         if (Phase == LivePhase.Match)
         {
             var t = Game.tributes.FirstOrDefault(x => x && x.alive && x.isViewer && string.Equals(x.viewerHandle, user, StringComparison.OrdinalIgnoreCase));
@@ -425,7 +425,7 @@ public class HGLive : MonoBehaviour
         }
     }
 
-    public void HandleShare(string user) => PushFeed($"🔁 Merci {user} pour le partage !");
+    public void HandleShare(string user) => PushFeed($"Merci {user} pour le partage !");
 
     void OpenVote()
     {
@@ -434,7 +434,7 @@ public class HGLive : MonoBehaviour
         VoteTimer = LiveSmoke ? 5f : 25f;
         VoteFeast = VoteFire = VoteFog = 0;
         voters.Clear();
-        ShowAlert("🗳️ VOTE DES SPECTATEURS", "Commente !vote festin · !vote feu · !vote brouillard", new Color(0.85f, 0.5f, 1f), 4f);
+        ShowAlert("[VOTE] VOTE DES SPECTATEURS", "Commente !vote festin · !vote feu · !vote brouillard", new Color(0.85f, 0.5f, 1f), 4f);
     }
 
     void CloseVote()
@@ -445,7 +445,7 @@ public class HGLive : MonoBehaviour
         else if (VoteFog > VoteFeast && VoteFog > VoteFire) { kind = 2; label = "BROUILLARD"; }
         if (VoteFeast + VoteFire + VoteFog > 0)
         {
-            PushFeed($"🗳️ Résultat du vote : {label} !");
+            PushFeed($"[VOTE] Résultat du vote : {label} !");
             Game.TriggerJudgesEvent(kind);
         }
     }
@@ -453,8 +453,8 @@ public class HGLive : MonoBehaviour
     void OnDeath(HGTribute victim, HGTribute killer)
     {
         string by = killer ? $" par {killer.tName}" : $" ({victim.deathCause})";
-        ShowAlert($"💀 CANON : {victim.tName} (D{victim.district})", $"Éliminé{by} · {Game.alive} restants", new Color(1f, 0.35f, 0.3f), 3.8f);
-        PushFeed($"💀 {victim.tName} éliminé{by}");
+        ShowAlert($"CANON : {victim.tName} (D{victim.district})", $"Éliminé{by} · {Game.alive} restants", new Color(1f, 0.35f, 0.3f), 3.8f);
+        PushFeed($"{victim.tName} éliminé{by}");
         if (killer && killer.alive) Director.FocusMoment(killer, 3.5f, 9f);
     }
 
@@ -462,14 +462,14 @@ public class HGLive : MonoBehaviour
     {
         if (string.IsNullOrEmpty(gifter))
         {
-            ShowAlert("🪂 PARACHUTE SPONSOR", $"Largué pour {target.tName} (D{target.district})", new Color(0.85f, 0.92f, 1f), 3.5f);
+            ShowAlert("PARACHUTE SPONSOR", $"Largué pour {target.tName} (D{target.district})", new Color(0.85f, 0.92f, 1f), 3.5f);
             Director.FocusMoment(target, 3.5f, 9.5f);
         }
     }
 
     void OnJudges(string what, Vector3 pos)
     {
-        ShowAlert($"⚠️ LES JUGES : {what.ToUpper()}", "L'arène réagit !", new Color(1f, 0.55f, 0.15f), 4f);
+        ShowAlert($"LES JUGES : {what.ToUpper()}", "L'arène réagit !", new Color(1f, 0.55f, 0.15f), 4f);
         Director.FocusWorldPoint(pos, 3.5f, 18f);
     }
 

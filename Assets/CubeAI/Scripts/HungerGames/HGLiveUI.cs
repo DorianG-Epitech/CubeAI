@@ -93,8 +93,7 @@ public class HGLiveUI : MonoBehaviour
         stCenter.normal.textColor = Color.white;
         GUI.Label(new Rect(cta.x + 16 * s, cta.y + 84 * s, cta.width - 32 * s, 50 * s), $"Départ automatique dans {Mathf.CeilToInt(live.PhaseTimer)} secondes", stCenter);
         stSmall.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(cta.x + 16 * s, cta.y + 140 * s, cta.width - 32 * s, 70 * s), "Options : !join 1..12 (district) · !join archer / carriere / assassin
-🎁 Cadeaux TikTok = Parachutes Sponsors largués dans l'arène !", stSmall);
+        GUI.Label(new Rect(cta.x + 16 * s, cta.y + 140 * s, cta.width - 32 * s, 70 * s), "Options : !join 1..12 (district) · !join archer / carriere / assassin\nCadeaux TikTok = Parachutes Sponsors largués dans l'arène !", stSmall);
         stSmall.alignment = TextAnchor.UpperLeft;
 
         // Liste des spectateurs inscrits
@@ -153,14 +152,14 @@ public class HGLiveUI : MonoBehaviour
             var t = topAlive[i];
             stSmall.normal.textColor = t.isViewer ? new Color(0.35f, 0.95f, 1f) : Color.white;
             string nm = t.tName.Length > 15 ? t.tName.Substring(0, 15) + "…" : t.tName;
-            GUI.Label(new Rect(lb.x + 12 * s, lb.y + (44 + i * 34) * s, lb.width - 24 * s, 32 * s), $"{i + 1}. {nm} · {t.kills}⚔️ · {t.hp:0}PV", stSmall);
+            GUI.Label(new Rect(lb.x + 12 * s, lb.y + (44 + i * 34) * s, lb.width - 24 * s, 32 * s), $"{i + 1}. {nm} · {t.kills}kills · {t.hp:0}PV", stSmall);
         }
         stSmall.normal.textColor = new Color(0.86f, 0.89f, 0.96f);
 
         // Jauge de Likes + Vote actif (haut droite)
         Rect meter = new Rect(W - pad - 410 * s, topY, 410 * s, live.VoteOpen ? 230 * s : 112 * s);
         Box(meter, new Color(0.04f, 0.05f, 0.09f, 0.78f), new Color(1f, 0.35f, 0.55f, 0.9f));
-        GUI.Label(new Rect(meter.x + 12 * s, meter.y + 10 * s, meter.width - 24 * s, 32 * s), $"❤️ LIKES : {live.LikesMeter} / {live.Config.likesPerEvent}", stMed);
+        GUI.Label(new Rect(meter.x + 12 * s, meter.y + 10 * s, meter.width - 24 * s, 32 * s), $"LIKES : {live.LikesMeter} / {live.Config.likesPerEvent}", stMed);
         float lk = Mathf.Clamp01(live.LikesMeter / (float)Mathf.Max(1, live.Config.likesPerEvent));
         var old = GUI.color;
         GUI.color = new Color(1, 1, 1, 0.16f); GUI.DrawTexture(new Rect(meter.x + 12 * s, meter.y + 52 * s, meter.width - 24 * s, 22 * s), Texture2D.whiteTexture);
@@ -169,9 +168,8 @@ public class HGLiveUI : MonoBehaviour
         GUI.Label(new Rect(meter.x + 12 * s, meter.y + 78 * s, meter.width - 24 * s, 26 * s), "Objectif = Parachute communautaire", stSmall);
         if (live.VoteOpen)
         {
-            GUI.Label(new Rect(meter.x + 12 * s, meter.y + 114 * s, meter.width - 24 * s, 30 * s), $"🗳️ VOTE ({Mathf.CeilToInt(live.VoteTimer)}s) : !vote ...", stMed);
-            GUI.Label(new Rect(meter.x + 12 * s, meter.y + 148 * s, meter.width - 24 * s, 72 * s), $"🍖 Festin : {live.VoteFeast}   🔥 Feu : {live.VoteFire}
-🌫️ Brouillard : {live.VoteFog}", stSmall);
+            GUI.Label(new Rect(meter.x + 12 * s, meter.y + 114 * s, meter.width - 24 * s, 30 * s), $"VOTE ({Mathf.CeilToInt(live.VoteTimer)}s) : !vote ...", stMed);
+            GUI.Label(new Rect(meter.x + 12 * s, meter.y + 148 * s, meter.width - 24 * s, 72 * s), $"Festin : {live.VoteFeast}   ·   Feu : {live.VoteFire}\nBrouillard : {live.VoteFog}", stSmall);
         }
 
         // Kill feed compact (4 lignes)
@@ -214,7 +212,7 @@ public class HGLiveUI : MonoBehaviour
         stCenter.normal.textColor = new Color(1f, 0.9f, 0.45f);
         GUI.Label(new Rect(r.x + 12 * s, r.y + 10 * s, r.width - 24 * s, 36 * s), "Commente !join pour la prochaine partie", stCenter);
         stSmall.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(r.x + 12 * s, r.y + 48 * s, r.width - 24 * s, 50 * s), $"🌹 1-{live.Config.tier2Diamonds - 1}💎 = Vivres+Soin  ·  🍩 {live.Config.tier2Diamonds}+💎 = Arme+Kit  ·  🦁 {live.Config.tier3Diamonds}+💎 = Colis VIP + Festin", stSmall);
+        GUI.Label(new Rect(r.x + 12 * s, r.y + 48 * s, r.width - 24 * s, 50 * s), $"Rose 1-{live.Config.tier2Diamonds - 1} diam. = Vivres+Soin  ·  Donut {live.Config.tier2Diamonds}+ diam. = Arme+Kit  ·  VIP {live.Config.tier3Diamonds}+ diam. = Colis VIP + Festin", stSmall);
         stSmall.alignment = TextAnchor.UpperLeft;
     }
 
@@ -225,7 +223,7 @@ public class HGLiveUI : MonoBehaviour
         Rect hero = new Rect(pad, 175 * s, W - pad * 2, 265 * s);
         Box(hero, new Color(0.06f, 0.07f, 0.12f, 0.92f), new Color(1f, 0.85f, 0.2f, 1f));
         stTitle.normal.textColor = new Color(1f, 0.88f, 0.25f);
-        GUI.Label(new Rect(hero.x + 16 * s, hero.y + 18 * s, hero.width - 32 * s, 56 * s), "🏆 VAINQUEUR DES HUNGER GAMES", stTitle);
+        GUI.Label(new Rect(hero.x + 16 * s, hero.y + 18 * s, hero.width - 32 * s, 56 * s), "VAINQUEUR DES HUNGER GAMES", stTitle);
         stTitle.normal.textColor = v && v.isViewer ? new Color(0.35f, 0.95f, 1f) : Color.white;
         GUI.Label(new Rect(hero.x + 16 * s, hero.y + 84 * s, hero.width - 32 * s, 60 * s), v ? v.tName : "?", stTitle);
         stCenter.normal.textColor = Color.white;
@@ -237,13 +235,13 @@ public class HGLiveUI : MonoBehaviour
         // Hall of Fame persistant
         Rect hof = new Rect(pad, 470 * s, W - pad * 2, 420 * s);
         Box(hof, new Color(0.05f, 0.06f, 0.1f, 0.88f), new Color(0.95f, 0.55f, 0.2f, 0.95f));
-        GUI.Label(new Rect(hof.x + 20 * s, hof.y + 16 * s, hof.width - 40 * s, 42 * s), $"HALL OF FAME ({HGLiveHallOfFame.Data.totalGames} parties)", stBig);
+        GUI.Label(new Rect(hof.x + 20 * s, hof.y + 16 * s, hof.width - 40 * s, 42 * s), $"HALL OF FAME ({HGLiveHallOfFame.Data.totalGames} {(HGLiveHallOfFame.Data.totalGames > 1 ? "parties" : "partie")})", stBig);
         var top = HGLiveHallOfFame.Top(6);
         for (int i = 0; i < top.Count; i++)
         {
             var e = top[i];
             stMed.normal.textColor = e.isViewer ? new Color(0.35f, 0.95f, 1f) : Color.white;
-            GUI.Label(new Rect(hof.x + 24 * s, hof.y + (72 + i * 54) * s, hof.width - 48 * s, 44 * s), $"{i + 1}. {e.name}  —  🏆 {e.wins}  ·  ⚔️ {e.kills} kills ({e.games} parties)", stMed);
+            GUI.Label(new Rect(hof.x + 24 * s, hof.y + (72 + i * 54) * s, hof.width - 48 * s, 44 * s), $"{i + 1}. {e.name}  —  {e.wins} {(e.wins > 1 ? "victoires" : "victoire")}  ·  {e.kills} kills ({e.games} {(e.games > 1 ? "parties" : "partie")})", stMed);
         }
         stMed.normal.textColor = Color.white;
     }
